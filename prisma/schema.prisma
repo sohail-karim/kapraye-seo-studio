@@ -2,7 +2,9 @@
 // Generate the SQL for a fresh database with: npm run db:migration
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  // Namecheap (CloudLinux) runtime needs debian-openssl-1.0.x; native covers CI and local builds.
+  binaryTargets = ["native", "debian-openssl-1.0.x", "debian-openssl-1.1.x"]
 }
 
 datasource db {
