@@ -6,6 +6,7 @@ import { AppProvider } from "@shopify/shopify-app-react-router/react";
 import { authenticate } from "../shopify.server";
 import { ensureShop } from "../lib/settings.server";
 import { JobTicker } from "../components/JobTicker";
+import { withBase } from "../lib/paths";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -19,11 +20,11 @@ export default function App() {
   return (
     <AppProvider apiKey={apiKey}>
       <s-app-nav>
-        <s-link href="/app">Dashboard</s-link>
-        <s-link href="/app/issues">Issues</s-link>
-        <s-link href="/app/review">Review fixes</s-link>
-        <s-link href="/app/history">History</s-link>
-        <s-link href="/app/settings">Settings</s-link>
+        <s-link href={withBase("/app")}>Dashboard</s-link>
+        <s-link href={withBase("/app/issues")}>Issues</s-link>
+        <s-link href={withBase("/app/review")}>Review fixes</s-link>
+        <s-link href={withBase("/app/history")}>History</s-link>
+        <s-link href={withBase("/app/settings")}>Settings</s-link>
       </s-app-nav>
       <JobTicker />
       <Outlet />

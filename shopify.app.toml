@@ -1,31 +1,32 @@
 # Kapraye SEO Studio – app configuration.
-# Fill client_id from the Dev Dashboard (or run `npm run config:link`), then `npm run deploy` to push this config.
+# The app lives under a sub-path: https://allcoursesfree.net/kapraye-seo-studio
+# Fill client_id with `npm run config:link`, then `npm run deploy` to push this config and the theme embed to Shopify.
 client_id = ""
 name = "Kapraye SEO Studio"
-application_url = "https://seo.example.com"
+application_url = "https://allcoursesfree.net/kapraye-seo-studio"
 embedded = true
 
 [build]
-automatically_update_urls_on_dev = true
+automatically_update_urls_on_dev = false
 
 [access_scopes]
 scopes = "read_products,write_products,read_content,write_content,read_online_store_navigation,write_online_store_navigation,read_themes,read_files,write_files,read_markets,read_locales,read_inventory"
 
 [auth]
-redirect_urls = ["https://seo.example.com/auth/callback"]
+redirect_urls = ["https://allcoursesfree.net/kapraye-seo-studio/auth/callback"]
 
 [webhooks]
 api_version = "2026-10"
 
   [[webhooks.subscriptions]]
-  uri = "/webhooks/app/uninstalled"
+  uri = "https://allcoursesfree.net/kapraye-seo-studio/webhooks/app/uninstalled"
   topics = ["app/uninstalled"]
 
   [[webhooks.subscriptions]]
   topics = ["app/scopes_update"]
-  uri = "/webhooks/app/scopes_update"
+  uri = "https://allcoursesfree.net/kapraye-seo-studio/webhooks/app/scopes_update"
 
   # Re-check single items when they change in Shopify admin.
   [[webhooks.subscriptions]]
   topics = ["products/create", "products/update", "products/delete", "collections/create", "collections/update", "collections/delete"]
-  uri = "/webhooks/resources"
+  uri = "https://allcoursesfree.net/kapraye-seo-studio/webhooks/resources"

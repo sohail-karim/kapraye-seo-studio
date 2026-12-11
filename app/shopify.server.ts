@@ -13,6 +13,8 @@ const shopify = shopifyApp({
   apiVersion: ApiVersion.October26,
   scopes: process.env.SCOPES?.split(","),
   appUrl: process.env.SHOPIFY_APP_URL || "",
+  // Relative to the app. Under a sub-path, SHOPIFY_APP_URL includes it (https://allcoursesfree.net/kapraye-seo-studio)
+  // and React Router adds it to redirects, so this stays "/auth".
   authPathPrefix: "/auth",
   sessionStorage: new PrismaSessionStorage(prisma),
   distribution: AppDistribution.SingleMerchant, // custom distribution: installed on one store (kapraye.com)

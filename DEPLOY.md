@@ -1,83 +1,161 @@
-# Deploy with GitHub → Namecheap (automatic)
+# Deploy Kapraye SEO Studio: GitHub → Namecheap (automatic)
 
-After this one-time setup, every `git push` to `main` builds the app on GitHub, uploads it to Namecheap over SSH, installs packages, runs database migrations and restarts the app. It takes about 3 to 5 minutes. Watch it in the repo's **Actions** tab.
+- **Code:** https://github.com/sohail-karim/kapraye-seo-studio (private, branch `main`)
+- **Live app address:** https://allcoursesfree.net/kapraye-seo-studio (a sub-path of your Namecheap domain)
+- **App folder on the server:** `/home/CPANELUSER/kapraye-seo-studio` (outside `public_html`; cPanel adds a small `public_html/kapraye-seo-studio/.htaccess` that points the path at the app, leave it alone)
 
-What is never touched by a deploy: the server's `.env`, the MySQL data, and the cron job.
+Replace `CPANELUSER` everywhere below with your cPanel user name (shown at the top right of cPanel).
 
-## 1. Put the code on GitHub
+After the one-time setup, every `git push` to `main` runs the tests on GitHub, builds the app, uploads it over SSH, installs packages, updates the database and restarts the app. It takes 3 to 5 minutes. If a test or the build fails, nothing is uploaded and the live app keeps the previous version.
 
-1. On github.com, **New repository**: name `kapraye-seo-studio`, choose **Private**, and do not add a README, .gitignore or licence.
-2. Install Git for Windows if you do not have it (git-scm.com). Then in PowerShell:
+The server's `.env`, the MySQL data and the cron job are never touched by a deploy.
 
-   ```powershell
-   cd "C:\Users\Sohail Karim\Documents\Kapraye - SEO\kapraye-seo-studio"
-   git init -b main
-   git add .
-   git status          # check that .env and node_modules are NOT listed
-   git commit -m "Kapraye SEO Studio v0.1"
-   git remote add origin https://github.com/YOUR-USERNAME/kapraye-seo-studio.git
-   git push -u origin main
-   ```
+---
 
-   The first push will fail the deploy step because the secrets are not set yet. That is expected.
+## Step 1. Code on GitHub ✅ done
 
-## 2. One-time setup on Namecheap (cPanel)
+The code is pushed to `sohail-karim/kapraye-seo-studio`, including `.github/workflows/deploy.yml`. The first run in the Actions tab fails until Step 5 is done. That is expected.
 
-Same as the size chart app:
+## Step 2. https on allcoursesfree.net
 
-1. **Domains**: create the subdomain, for example `seo.kapraye.com`.
-2. **MySQL Databases**: create a database and a user, give the user All privileges.
-3. **Setup Node.js App → Create Application**: Node 22 (22.12 or newer), Production, application root `kapraye-seo-studio`, URL the subdomain, startup file `server.cjs`. Click Create. Leave it stopped or running, either is fine.
-4. **File Manager**: in `/home/CPANELUSER/kapraye-seo-studio`, create `.env` from `.env.example` and fill every value (the encryption key: `openssl rand -hex 32` in cPanel Terminal; keep a copy).
-5. Note two paths from the Setup Node.js App page:
-   - Application root: `/home/CPANELUSER/kapraye-seo-studio`
-   - Virtual environment: the page shows `source /home/CPANELUSER/nodevenv/kapraye-seo-studio/22/bin/activate`. The part before `/bin/activate` is your `NODEVENV`.
+No subdomain is needed. Just make sure the domain has a valid certificate, because Shopify only accepts https:
 
-## 3. A deploy key so GitHub can log in to cPanel
+cPanel → **SSL/TLS Status** → tick `allcoursesfree.net` (and `www.allcoursesfree.net`) → **Run AutoSSL** if it is not already green.
 
-1. On your PC (PowerShell):
+## Step 3. MySQL database (cPanel → MySQL Databases)
 
-   ```powershell
-   ssh-keygen -t ed25519 -f "$HOME\.ssh\kapraye_deploy" -N '""' -C "github-deploy"
-   ```
+1. Create database: `kss` (cPanel saves it as `CPANELUSER_kss`).
+2. Create user: `kss` (saved as `CPANELUSER_kss`) with a strong password. Avoid `@ # % / :` in the password, or URL-encode them later.
+3. **Add User To Database** → tick **ALL PRIVILEGES**.
 
-   This makes `kapraye_deploy` (private) and `kapraye_deploy.pub` (public) in `C:\Users\Sohail Karim\.ssh\`.
-2. cPanel → **SSH Access** → **Manage SSH Keys** → **Import Key**. Name it `github-deploy`, paste the contents of `kapraye_deploy.pub` into the public key box, import, then click **Manage** → **Authorize**.
-3. Your SSH details on Namecheap shared hosting: port `21098`, user = your cPanel user name, host = your server name from the Namecheap welcome email (for example `server123.web-hosting.com`) or your main domain.
-4. Optional check from PowerShell: `ssh -i "$HOME\.ssh\kapraye_deploy" -p 21098 CPANELUSER@SERVER` should log you in.
+Your database address is:
 
-## 4. Add the secrets in GitHub
+```
+mysql://CPANELUSER_kss:PASSWORD@localhost:3306/CPANELUSER_kss
+```
 
-Repo → **Settings → Secrets and variables → Actions → New repository secret**. Add six:
+## Step 4. Node.js app (cPanel → Setup Node.js App)
+
+1. **Create Application**:
+   - Node.js version: **22.x** (22.12 or newer)
+   - Application mode: **Production**
+   - Application root: `kapraye-seo-studio`
+   - Application URL: pick `allcoursesfree.net` and type `kapraye-seo-studio` in the path box
+   - Application startup file: `server.cjs`
+2. Click **Create**.
+3. At the top of the app page, cPanel shows a command like:
+   `source /home/CPANELUSER/nodevenv/kapraye-seo-studio/22/bin/activate && cd /home/CPANELUSER/kapraye-seo-studio`
+   The part before `/bin/activate` is your **NODEVENV**: `/home/CPANELUSER/nodevenv/kapraye-seo-studio/22`.
+4. cPanel → **File Manager** → open `kapraye-seo-studio` (enable "Show hidden files" in Settings) → **+ File** → `.env`, then edit it:
+
+```
+SHOPIFY_API_KEY=client-id-from-dev-dashboard
+SHOPIFY_API_SECRET=client-secret-from-dev-dashboard
+SHOPIFY_APP_URL=https://allcoursesfree.net/kapraye-seo-studio
+SCOPES=read_products,write_products,read_content,write_content,read_online_store_navigation,write_online_store_navigation,read_themes,read_files,write_files,read_markets,read_locales,read_inventory
+DATABASE_URL="mysql://CPANELUSER_kss:PASSWORD@localhost:3306/CPANELUSER_kss"
+APP_ENCRYPTION_KEY=paste-64-characters-here
+WORKER_BUDGET_SECONDS=240
+```
+
+   For `APP_ENCRYPTION_KEY`: cPanel → **Terminal** → run `openssl rand -hex 32` and paste the result. Keep a copy somewhere safe: without it, saved AI keys must be entered again.
+
+   The Shopify client ID and secret come from Step 7. You can fill them in later and press **Restart** on the Node.js app.
+
+## Step 5. Deploy key and GitHub secrets
+
+**5a. Make a key on your PC (PowerShell):**
+
+```powershell
+ssh-keygen -t ed25519 -f "$HOME\.ssh\kapraye_deploy" -N '""' -C "github-deploy"
+```
+
+This creates `C:\Users\Sohail Karim\.ssh\kapraye_deploy` (private) and `kapraye_deploy.pub` (public).
+
+**5b. Allow it in cPanel:** **SSH Access** → **Manage SSH Keys** → **Import Key** → name `github-deploy` → paste the contents of `kapraye_deploy.pub` into **Public Key** → Import → back → **Manage** next to the key → **Authorize**.
+
+**5c. Optional test (PowerShell):**
+
+```powershell
+ssh -i "$HOME\.ssh\kapraye_deploy" -p 21098 CPANELUSER@allcoursesfree.net
+```
+
+It should log you in. Type `exit` to leave. If it times out, use the server name from your Namecheap hosting welcome email (for example `server123.web-hosting.com`) instead of `allcoursesfree.net`.
+
+**5d. Add the secrets:** https://github.com/sohail-karim/kapraye-seo-studio/settings/secrets/actions → **New repository secret**, six times:
 
 | Name | Value |
 |---|---|
-| `SSH_HOST` | server name, e.g. `server123.web-hosting.com` |
+| `SSH_HOST` | `allcoursesfree.net` (or the server name that worked in 5c) |
 | `SSH_PORT` | `21098` |
-| `SSH_USER` | cPanel user name |
-| `SSH_PRIVATE_KEY` | the whole contents of `kapraye_deploy` (the file without .pub), including the BEGIN and END lines |
+| `SSH_USER` | `CPANELUSER` |
+| `SSH_PRIVATE_KEY` | everything in `kapraye_deploy` (no .pub), from `-----BEGIN` to `END...-----` |
 | `APP_DIR` | `/home/CPANELUSER/kapraye-seo-studio` |
 | `NODEVENV` | `/home/CPANELUSER/nodevenv/kapraye-seo-studio/22` |
 
-## 5. First deploy
+## Step 6. First deploy
 
-Repo → **Actions** → **Deploy to Namecheap** → **Run workflow**. When it is green, open the app URL: it should show the Kapraye SEO Studio page. Then finish the README steps: cron job (step 4), Dev Dashboard URLs and `npm run deploy` (step 1), install on the store (step 5).
+1. https://github.com/sohail-karim/kapraye-seo-studio/actions → **Deploy to Namecheap** → **Run workflow** → **Run workflow**.
+2. Wait for the green tick (about 5 minutes).
+3. Open https://allcoursesfree.net/kapraye-seo-studio/. It should show the "Kapraye SEO Studio" page with a shop domain box.
 
-## Every update after that
+## Step 7. Shopify Dev Dashboard (from your PC, once)
+
+`shopify.app.toml` already uses `https://allcoursesfree.net/kapraye-seo-studio` for the app URL, the sign-in callback and the webhooks. The GitHub build already sets the sub-path (`APP_BASE_PATH=/kapraye-seo-studio`).
+
+1. Install the Shopify CLI: `npm install -g @shopify/cli`
+2. In the project folder:
 
 ```powershell
+cd "C:\Users\Sohail Karim\Documents\Kapraye - SEO\kapraye-seo-studio"
+npm install
+npm run config:link     # pick or create the "Kapraye SEO Studio" app
+npm run deploy          # sends URLs, scopes, webhooks and the schema embed to Shopify
+git add shopify.app.toml
+git commit -m "Link Shopify app"
+git push
+```
+
+3. In the Dev Dashboard, copy the app's **Client ID** and **Client secret** into the server's `.env` (Step 4), then **Restart** the Node.js app.
+4. Choose **custom distribution** for `kapraye.myshopify.com` and open the install link. Approve the permissions.
+
+## Step 8. Cron job (cPanel → Cron Jobs)
+
+- Common settings: **Once Per Five Minutes** (`*/5 * * * *`)
+- Command:
+
+```
+cd /home/CPANELUSER/kapraye-seo-studio && /home/CPANELUSER/nodevenv/kapraye-seo-studio/22/bin/node build/worker.js >> worker.log 2>&1
+```
+
+## Step 9. Switch on the schema
+
+Shopify admin → **Online Store → Themes → Customize → App embeds** → turn on **SEO Studio schema** → Save.
+
+---
+
+## Every update after this
+
+```powershell
+cd "C:\Users\Sohail Karim\Documents\Kapraye - SEO\kapraye-seo-studio"
 git add .
 git commit -m "What changed"
 git push
 ```
 
-The app is live again a few minutes later. If a test or the build fails, nothing is uploaded and the live app keeps running the previous version; the Actions tab shows the error.
+The app updates itself in 3 to 5 minutes. Check progress at https://github.com/sohail-karim/kapraye-seo-studio/actions.
 
-Changes to `shopify.app.toml` (scopes, webhooks) or to the theme embed in `extensions/` also need `npm run deploy` from your PC, because those live on Shopify, not on Namecheap.
+If the change touches `shopify.app.toml` (scopes, webhooks) or `extensions/` (the schema embed), also run `npm run deploy` from your PC.
 
 ## If something goes wrong
 
-- **Permission denied (publickey)**: the key is not authorised in cPanel, or `SSH_PRIVATE_KEY` is missing a line.
-- **Connection timed out**: check `SSH_HOST` and that the port is `21098`. If Namecheap has SSH switched off for your plan, ask their support to enable it.
-- **Missing .env**: create it in the application root (step 2.4).
-- **The site shows an error after deploy**: cPanel → Setup Node.js App → open the app → check the log file named there, or click Restart.
+| What you see | What to do |
+|---|---|
+| `Permission denied (publickey)` in Actions | The key is not authorised in cPanel (5b), or `SSH_PRIVATE_KEY` is missing a line. |
+| `Connection timed out` | Check `SSH_HOST` and port `21098`. Try the server name from the welcome email. Ask Namecheap support to enable SSH if needed. |
+| `Missing .env` | Create `.env` in `/home/CPANELUSER/kapraye-seo-studio` (Step 4). |
+| `P1000` / `Authentication failed against database` | Wrong user, password or database name in `DATABASE_URL`. URL-encode symbols in the password. |
+| Site shows an error | cPanel → Setup Node.js App → the app → Restart. The error log path is shown on that page. |
+| allcoursesfree.net/kapraye-seo-studio shows your main website's 404 page | The Node.js app's URL path is not set (Step 4), or `public_html/kapraye-seo-studio/.htaccess` was deleted. Edit the app in Setup Node.js App and save it again to recreate it. |
+| Page loads without styling, or links go to allcoursesfree.net/app | The build was made without the sub-path. Re-run the workflow; the build step must show `APP_BASE_PATH: /kapraye-seo-studio`. |
+| Jobs never finish | Check the cron command (Step 8) and `worker.log` in the app folder. |

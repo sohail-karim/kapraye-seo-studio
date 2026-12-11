@@ -40,6 +40,10 @@ jobs:
           npm run typecheck
 
       - name: Build
+        env:
+          # The app lives at https://allcoursesfree.net/kapraye-seo-studio. To move it, set a repository
+          # variable APP_BASE_PATH (Settings > Secrets and variables > Actions > Variables); use "/" for a domain root.
+          APP_BASE_PATH: ${{ vars.APP_BASE_PATH || '/kapraye-seo-studio' }}
         run: npm run build
 
       - name: Set up SSH

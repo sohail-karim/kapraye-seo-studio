@@ -35,7 +35,11 @@ if (host === "localhost") {
   };
 }
 
+// APP_BASE_PATH (e.g. "/kapraye-seo-studio") puts the whole app under a sub-path. Empty = domain root.
+const basePath = (process.env.APP_BASE_PATH || "").trim().replace(/\/+$/, "");
+
 export default defineConfig({
+  base: basePath ? `${basePath.startsWith("/") ? basePath : `/${basePath}`}/` : "/",
   server: {
     allowedHosts: [host],
     cors: {

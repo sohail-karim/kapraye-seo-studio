@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRevalidator } from "react-router";
 import { ProgressBar } from "./ui";
+import { withBase } from "../lib/paths";
 
 interface TickJob {
   id: number;
@@ -24,7 +25,7 @@ export function JobTicker() {
       if (busy.current || document.hidden) return;
       busy.current = true;
       try {
-        const res = await fetch("/app/api/tick", { method: "POST" });
+        const res = await fetch(withBase("/app/api/tick"), { method: "POST" });
         if (res.ok) {
           const data = await res.json();
           if (stopped) return;
