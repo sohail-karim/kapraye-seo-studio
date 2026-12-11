@@ -4,8 +4,8 @@
 client_id = "dbe2ed102c1a9dcd37988f3c1b437dca"
 name = "Kapraye SEO Studio"
 # Admin URL slug. Kept different from the hosting folder (/kapraye-seo-studio), because Shopify
-# shows the app's own path after it: admin.shopify.com/store/kapraye/apps/kapraye-seo/kapraye-seo-studio/app
-handle = "kapraye-seo"
+# shows the app's own path after it: admin.shopify.com/store/kapraye/apps/kapraye-seo-tools/kapraye-seo-studio/app
+handle = "kapraye-seo-tools"
 application_url = "https://allcoursesfree.net/kapraye-seo-studio"
 embedded = true
 
