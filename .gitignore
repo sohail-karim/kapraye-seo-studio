@@ -36,3 +36,4 @@ pnpm-lock.yaml
 .react-router
 .deploy-lock-hash
 tmp/
+!.env.example
