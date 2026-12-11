@@ -3,6 +3,9 @@
 # Linked with `npm run config:link`; push config and the theme embed with `npm run deploy`.
 client_id = "dbe2ed102c1a9dcd37988f3c1b437dca"
 name = "Kapraye SEO Studio"
+# Admin URL slug. Kept different from the hosting folder (/kapraye-seo-studio), because Shopify
+# shows the app's own path after it: admin.shopify.com/store/kapraye/apps/seo-studio/kapraye-seo-studio/app
+handle = "seo-studio"
 application_url = "https://allcoursesfree.net/kapraye-seo-studio"
 embedded = true
 
