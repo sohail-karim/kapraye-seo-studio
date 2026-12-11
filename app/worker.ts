@@ -9,13 +9,15 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const { runJobs } = await import("./lib/jobs/runner.server");
 const { default: db } = await import("./db.server");
+const { recordCronHeartbeat } = await import("./lib/jobs/queue.server");
 
 const budget = Number(process.env.WORKER_BUDGET_SECONDS || 240) * 1000;
 const started = new Date();
 const log = (m: string) => console.log(`[${new Date().toISOString()}] ${m}`);
 
 try {
-  const r = await runJobs({ budgetMs: budget, log });
+  await recordCronHeartbeat();
+  const r = await runJobs({ budgetMs: budget, log, source: "cron" });
   if (r.locked) log("another runner holds the lock; exiting");
   else log(`ran ${r.steps} steps on jobs ${r.jobsTouched.join(", ") || "(none)"} in ${Math.round((Date.now() - started.getTime()) / 1000)}s`);
   // Housekeeping: forget finished jobs after 30 days.

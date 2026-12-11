@@ -43,7 +43,7 @@ export const scanHandler: JobHandler = async (job, ctx) => {
     const scan = c.scanId ? { id: c.scanId } : await db.scan.create({ data: { shop: job.shop } });
     const bulkId = await startBulk(admin, BULK_PRODUCTS);
     if (!bulkId) return { cursor: { ...c, scanId: scan.id }, waitMs: 30_000, message: "Waiting for another Shopify export to finish" };
-    return { cursor: { phase: "products", scanId: scan.id, bulkId, counts }, waitMs: 5_000, progress: 5, total: 100, message: "Shopify is exporting products" };
+    return { cursor: { phase: "products", scanId: scan.id, bulkId, counts }, waitMs: 5_000, progress: 5, total: 100, message: "Asked Shopify to export all products" };
   }
 
   if (c.phase === "products" || c.phase === "collections") {
@@ -51,10 +51,16 @@ export const scanHandler: JobHandler = async (job, ctx) => {
     const op = d.node;
     if (!op) throw new Error("Bulk operation not found");
     if (op.status === "CREATED" || op.status === "RUNNING") {
-      return { waitMs: 10_000, message: `Shopify is exporting ${c.phase} (${op.objectCount ?? 0} rows so far)` };
+      // Shopify does not say how far along an export is, so creep the bar forward inside this phase's range.
+      const cap = c.phase === "products" ? 40 : 68;
+      return {
+        waitMs: 10_000,
+        progress: Math.min(cap, Math.max(job.progress, c.phase === "products" ? 5 : 45) + 1),
+        message: `Shopify is exporting ${c.phase} (${Number(op.objectCount ?? 0).toLocaleString("en-GB")} rows so far)`,
+      };
     }
     if (op.status !== "COMPLETED") throw new Error(`Bulk export ${op.status} ${op.errorCode || ""}`.trim());
-    if (ctx.remainingMs() < 60_000) return { needsMoreTime: true };
+    if (ctx.remainingMs() < 35_000) return { needsMoreTime: true };
 
     const lines = op.url ? await download(op.url) : [];
     if (c.phase === "products") {
@@ -64,7 +70,7 @@ export const scanHandler: JobHandler = async (job, ctx) => {
       counts.products = rows.length;
       const bulkId = await startBulk(admin, BULK_COLLECTIONS);
       if (!bulkId) throw new Error("Could not start the collections export");
-      return { cursor: { ...c, phase: "collections", bulkId, counts }, waitMs: 5_000, progress: 45, message: `Saved ${rows.length} products; exporting collections` };
+      return { cursor: { ...c, phase: "collections", bulkId, counts }, waitMs: 5_000, progress: 45, message: `Saved ${rows.length.toLocaleString("en-GB")} products; asked Shopify to export collections` };
     }
     const rows = parseCollectionsJsonl(lines);
     await upsertResources(job.shop, rows, c.scanId);
@@ -91,7 +97,7 @@ export const scanHandler: JobHandler = async (job, ctx) => {
   }
 
   // checks
-  if (ctx.remainingMs() < 30_000) return { needsMoreTime: true };
+  if (ctx.remainingMs() < 25_000) return { needsMoreTime: true };
   const result = await reconcileIssues(job.shop);
   const score = await computeScore(job.shop);
   const byCode = await issueCounts(job.shop);

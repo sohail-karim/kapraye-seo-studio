@@ -144,6 +144,7 @@ model Job {
   runAfter  DateTime  @default(now())
   message   String?   @db.VarChar(512)
   error     String?   @db.Text
+  log       Json?     // last 40 activity lines [{at, m}] shown in the progress panel
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   doneAt    DateTime?
