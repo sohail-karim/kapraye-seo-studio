@@ -14,8 +14,11 @@ if [ ! -f .env ]; then
 fi
 
 # The virtual environment cPanel made for this app (shown on the Setup Node.js App page).
+# CloudLinux's activate script reads unset variables, so relax "set -u" while loading it.
+set +u
 # shellcheck disable=SC1091
 source "$NODEVENV/bin/activate"
+set -u
 echo "Node $(node -v), npm $(npm -v)"
 
 # Only reinstall packages when package-lock.json changed since the last deploy.
