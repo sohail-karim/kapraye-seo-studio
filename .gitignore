@@ -16,7 +16,7 @@ database.sqlite
 .env
 .env.*
 
-package-lock.json
+# package-lock.json is committed: GitHub Actions needs it for npm ci
 yarn.lock
 pnpm-lock.yaml
 
