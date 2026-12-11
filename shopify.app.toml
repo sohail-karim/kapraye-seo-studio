@@ -1,7 +1,7 @@
 # Kapraye SEO Studio – app configuration.
 # The app lives under a sub-path: https://allcoursesfree.net/kapraye-seo-studio
-# Fill client_id with `npm run config:link`, then `npm run deploy` to push this config and the theme embed to Shopify.
-client_id = ""
+# Linked with `npm run config:link`; push config and the theme embed with `npm run deploy`.
+client_id = "dbe2ed102c1a9dcd37988f3c1b437dca"
 name = "Kapraye SEO Studio"
 application_url = "https://allcoursesfree.net/kapraye-seo-studio"
 embedded = true

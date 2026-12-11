@@ -121,7 +121,8 @@
       "url": {{ origin | append: routes.root_url | json }},
       "potentialAction": {
         "@type": "SearchAction",
-        "target": {{ origin | append: routes.search_url | append: '?q={search_term_string}' | json }},
+        {%- capture search_target -%}{{ origin }}{{ routes.search_url }}?q={search_term_string}{%- endcapture %}
+        "target": {{ search_target | json }},
         "query-input": "required name=search_term_string"
       }
     }

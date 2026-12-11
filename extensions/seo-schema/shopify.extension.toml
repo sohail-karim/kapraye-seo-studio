@@ -3,4 +3,5 @@ api_version = "2026-10"
 [[extensions]]
 name = "SEO Studio schema"
 handle = "seo-schema"
+uid = "a287b8c8-c6dd-af9e-bea2-0e7bbbe6f4748aa5b40b"
 type = "theme"
