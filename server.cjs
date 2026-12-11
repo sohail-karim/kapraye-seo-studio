@@ -25,7 +25,13 @@ const buildFile = path.join(__dirname, "build/server/index.js");
       const listeners = server.listeners("request");
       server.removeAllListeners("request");
       server.on("request", (req, res) => {
-        const u = req.url || "/";
+        let u = req.url || "/";
+        // Shopify admin appends the iframe's path (which already has the base) to the app URL
+        // (which also has it) when the page is reloaded, giving /base/base/... Collapse repeats.
+        while (u === `${base}${base}` || u.startsWith(`${base}${base}/`) || u.startsWith(`${base}${base}?`)) {
+          u = u.slice(base.length);
+        }
+        req.url = u;
         if (u !== base && !u.startsWith(`${base}/`) && !u.startsWith(`${base}?`)) {
           req.url = u === "/" ? `${base}/` : `${base}${u}`;
         }

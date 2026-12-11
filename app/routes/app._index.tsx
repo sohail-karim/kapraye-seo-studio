@@ -11,7 +11,6 @@ import { countGeneratable } from "../lib/jobs/generate.server";
 import { paidSpendThisMonthUsd } from "../lib/ai/engine.server";
 import { getSettings } from "../lib/settings.server";
 import { Muted, SeverityBadge, shortDate } from "../components/ui";
-import { withBase } from "../lib/paths";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -116,7 +115,7 @@ export default function Dashboard() {
           <s-stack gap="small-200">
             <Muted>Waiting for review</Muted>
             <s-heading>{d.pending.toLocaleString("en-GB")}</s-heading>
-            <s-link href={withBase("/app/review")}>Review fixes</s-link>
+            <s-link href={"/app/review"}>Review fixes</s-link>
           </s-stack>
         </s-section>
         <s-section>
@@ -146,7 +145,7 @@ export default function Dashboard() {
                 {rows.map((code) => (
                   <s-table-row key={code}>
                     <s-table-cell>
-                      <s-link href={withBase(`/app/issues?code=${code}`)}>{ISSUE_CODES[code].label}</s-link>
+                      <s-link href={`/app/issues?code=${code}`}>{ISSUE_CODES[code].label}</s-link>
                     </s-table-cell>
                     <s-table-cell>
                       <SeverityBadge severity={ISSUE_CODES[code].severity} />
@@ -178,7 +177,7 @@ export default function Dashboard() {
       </s-section>
       <s-section slot="aside" heading="Changes made">
         <s-paragraph>{d.changes.toLocaleString("en-GB")} changes, each one can be undone.</s-paragraph>
-        <s-link href={withBase("/app/history")}>Open history</s-link>
+        <s-link href={"/app/history"}>Open history</s-link>
       </s-section>
     </s-page>
   );
