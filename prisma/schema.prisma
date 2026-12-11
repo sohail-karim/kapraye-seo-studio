@@ -1,0 +1,240 @@
+// Kapraye SEO Studio database schema (MySQL / MariaDB on Namecheap cPanel).
+// Generate the SQL for a fresh database with: npm run db:migration
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// Shopify sessions (used by @shopify/shopify-app-session-storage-prisma).
+model Session {
+  id                  String    @id @db.VarChar(191)
+  shop                String    @db.VarChar(191)
+  state               String    @db.VarChar(191)
+  isOnline            Boolean   @default(false)
+  scope               String?   @db.Text
+  expires             DateTime?
+  accessToken         String    @db.Text
+  userId              BigInt?
+  firstName           String?   @db.VarChar(191)
+  lastName            String?   @db.VarChar(191)
+  email               String?   @db.VarChar(191)
+  accountOwner        Boolean   @default(false)
+  locale              String?   @db.VarChar(32)
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?   @db.Text
+  refreshTokenExpires DateTime?
+
+  @@index([shop])
+}
+
+// One row per store. `settings` holds routing, quota behaviour, budget and templates (see app/lib/settings.server.ts).
+model Shop {
+  id          Int       @id @default(autoincrement())
+  shop        String    @unique @db.VarChar(191)
+  settings    Json?
+  healthScore Int?
+  lastScanAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+// A product, collection or page copied from Shopify by a scan or webhook.
+model Resource {
+  id             Int      @id @default(autoincrement())
+  shop           String   @db.VarChar(191)
+  type           String   @db.VarChar(16) // PRODUCT | COLLECTION | PAGE
+  gid            String   @db.VarChar(191)
+  handle         String   @db.VarChar(255)
+  title          String   @db.VarChar(512)
+  status         String?  @db.VarChar(32)
+  seoTitle       String?  @db.VarChar(512)
+  seoDescription String?  @db.Text
+  bodyText       String?  @db.MediumText
+  vendor         String?  @db.VarChar(255)
+  productType    String?  @db.VarChar(255)
+  tags           String?  @db.Text
+  productsCount  Int?
+  seoHidden      Boolean  @default(false)
+  imagesTotal    Int      @default(0)
+  imagesNoAlt    Int      @default(0)
+  images         Json? // [{ id, alt, url }]
+  contentHash    String?  @db.VarChar(64)
+  scanId         Int?
+  syncedAt       DateTime @default(now())
+  issues         Issue[]
+  suggestions    Suggestion[]
+
+  @@unique([shop, gid])
+  @@index([shop, type])
+}
+
+model Scan {
+  id         Int       @id @default(autoincrement())
+  shop       String    @db.VarChar(191)
+  status     String    @default("RUNNING") @db.VarChar(16) // RUNNING | DONE | FAILED
+  score      Int?
+  counts     Json?
+  error      String?   @db.Text
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([shop, startedAt])
+}
+
+model Issue {
+  id          Int          @id @default(autoincrement())
+  shop        String       @db.VarChar(191)
+  resourceId  Int
+  resource    Resource     @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  code        String       @db.VarChar(48)
+  severity    String       @db.VarChar(8) // high | medium | low
+  message     String       @db.VarChar(512)
+  status      String       @default("OPEN") @db.VarChar(16) // OPEN | FIXED | IGNORED
+  detectedAt  DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  suggestions Suggestion[]
+
+  @@unique([resourceId, code])
+  @@index([shop, code, status])
+}
+
+model Suggestion {
+  id         Int       @id @default(autoincrement())
+  shop       String    @db.VarChar(191)
+  resourceId Int
+  resource   Resource  @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  issueId    Int?
+  issue      Issue?    @relation(fields: [issueId], references: [id], onDelete: SetNull)
+  field      String    @db.VarChar(32) // SEO_DESCRIPTION | SEO_TITLE | IMAGE_ALT | COLLECTION_INTRO | SEO_HIDDEN
+  target     String?   @db.VarChar(191) // e.g. MediaImage gid for IMAGE_ALT
+  oldValue   String?   @db.Text
+  newValue   String    @db.Text
+  provider   String    @db.VarChar(64) // provider name, or "template"
+  model      String?   @db.VarChar(128)
+  status     String    @default("PENDING") @db.VarChar(16) // PENDING | APPROVED | REJECTED | APPLIED | FAILED
+  notes      Json? // check results / fallback reasons
+  error      String?   @db.Text
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([shop, status])
+  @@index([resourceId, field])
+}
+
+// Background work, run by the 5-minute cron worker and the 10-second page tick.
+model Job {
+  id        Int       @id @default(autoincrement())
+  shop      String    @db.VarChar(191)
+  type      String    @db.VarChar(32) // SCAN | GENERATE | APPLY | UNDO | SYNC_RESOURCE
+  status    String    @default("QUEUED") @db.VarChar(16) // QUEUED | RUNNING | WAITING | DONE | FAILED | CANCELLED
+  label     String?   @db.VarChar(255)
+  payload   Json?
+  cursor    Json?
+  progress  Int       @default(0)
+  total     Int       @default(0)
+  attempts  Int       @default(0)
+  runAfter  DateTime  @default(now())
+  message   String?   @db.VarChar(512)
+  error     String?   @db.Text
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  doneAt    DateTime?
+
+  @@index([status, runAfter])
+  @@index([shop, createdAt])
+}
+
+model JobLock {
+  name        String   @id @db.VarChar(64)
+  owner       String   @db.VarChar(64)
+  lockedUntil DateTime
+}
+
+// Every write the app makes to the store, so it can be undone.
+model Change {
+  id         Int       @id @default(autoincrement())
+  shop       String    @db.VarChar(191)
+  resourceId Int?
+  gid        String    @db.VarChar(191)
+  target     String?   @db.VarChar(191)
+  field      String    @db.VarChar(32)
+  label      String?   @db.VarChar(512)
+  before     String?   @db.Text
+  after      String?   @db.Text
+  source     String    @db.VarChar(64) // provider name, template, manual
+  jobId      Int?
+  appliedAt  DateTime  @default(now())
+  undoneAt   DateTime?
+
+  @@index([shop, appliedAt])
+}
+
+// Phase 2 tables (redirects and broken links), created now so later updates need no migration.
+model Redirect {
+  id        Int      @id @default(autoincrement())
+  shop      String   @db.VarChar(191)
+  path      String   @db.VarChar(512)
+  target    String   @db.VarChar(512)
+  shopifyId String?  @db.VarChar(191)
+  createdAt DateTime @default(now())
+
+  @@index([shop])
+}
+
+model LinkCheck {
+  id        Int      @id @default(autoincrement())
+  shop      String   @db.VarChar(191)
+  url       String   @db.VarChar(1024)
+  status    Int?
+  sourceGid String?  @db.VarChar(191)
+  checkedAt DateTime @default(now())
+
+  @@index([shop])
+}
+
+// AI providers: bring your own key. Keys are stored AES-256-GCM encrypted.
+model AiProvider {
+  id              Int                  @id @default(autoincrement())
+  shop            String               @db.VarChar(191)
+  name            String               @db.VarChar(64)
+  kind            String               @db.VarChar(16) // anthropic | openai
+  preset          String               @db.VarChar(32) // anthropic | openai | xai | gemini | groq | openrouter | custom
+  baseUrl         String?              @db.VarChar(512)
+  apiKeyEnc       String               @db.Text
+  apiKeyLast4     String               @db.VarChar(8)
+  model           String               @db.VarChar(128)
+  rpm             Int                  @default(10)
+  rpd             Int                  @default(1000)
+  tpd             Int                  @default(0) // 0 = no daily token limit
+  isPaid          Boolean              @default(false)
+  inputPricePerM  Float                @default(0) // USD per million input tokens
+  outputPricePerM Float                @default(0)
+  enabled         Boolean              @default(true)
+  lastError       String?              @db.Text
+  lastOkAt        DateTime?
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  usage           ProviderUsageDaily[]
+
+  @@index([shop])
+}
+
+model ProviderUsageDaily {
+  id           Int        @id @default(autoincrement())
+  providerId   Int
+  provider     AiProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+  day          String     @db.VarChar(10) // YYYY-MM-DD (UTC, when most free quotas reset)
+  requests     Int        @default(0)
+  inputTokens  Int        @default(0)
+  outputTokens Int        @default(0)
+  costMicros   Int        @default(0) // USD * 1,000,000
+  failures     Int        @default(0)
+
+  @@unique([providerId, day])
+}

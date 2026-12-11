@@ -1,0 +1,79 @@
+# Builds the app on GitHub and deploys it to Namecheap (cPanel "Setup Node.js App") over SSH.
+# Runs on every push to main, or by hand from the Actions tab ("Run workflow").
+# Needs these repository secrets (Settings > Secrets and variables > Actions):
+#   SSH_HOST         your Namecheap server, e.g. server123.web-hosting.com
+#   SSH_PORT         21098 on Namecheap shared hosting
+#   SSH_USER         your cPanel user name
+#   SSH_PRIVATE_KEY  the private deploy key (the public half is authorised in cPanel > SSH Access)
+#   APP_DIR          /home/CPANELUSER/kapraye-seo-studio
+#   NODEVENV         /home/CPANELUSER/nodevenv/kapraye-seo-studio/22
+name: Deploy to Namecheap
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Test and typecheck
+        run: |
+          npx prisma generate
+          npm test
+          npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Upload files
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          APP_DIR: ${{ secrets.APP_DIR }}
+        run: |
+          RSH="ssh -i ~/.ssh/deploy_key -p $SSH_PORT"
+          # The new build replaces the old one. .env and node_modules on the server are never touched.
+          rsync -az --delete -e "$RSH" build/ "$SSH_USER@$SSH_HOST:$APP_DIR/build/"
+          rsync -az -e "$RSH" --relative \
+            prisma/ public/ server.cjs package.json package-lock.json shopify.app.toml scripts/remote-deploy.sh \
+            "$SSH_USER@$SSH_HOST:$APP_DIR/"
+
+      - name: Install, migrate and restart on the server
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          APP_DIR: ${{ secrets.APP_DIR }}
+          NODEVENV: ${{ secrets.NODEVENV }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$SSH_PORT" "$SSH_USER@$SSH_HOST" \
+            "APP_DIR='$APP_DIR' NODEVENV='$NODEVENV' bash '$APP_DIR/scripts/remote-deploy.sh'"

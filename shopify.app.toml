@@ -1,0 +1,31 @@
+# Kapraye SEO Studio – app configuration.
+# Fill client_id from the Dev Dashboard (or run `npm run config:link`), then `npm run deploy` to push this config.
+client_id = ""
+name = "Kapraye SEO Studio"
+application_url = "https://seo.example.com"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = true
+
+[access_scopes]
+scopes = "read_products,write_products,read_content,write_content,read_online_store_navigation,write_online_store_navigation,read_themes,read_files,write_files,read_markets,read_locales,read_inventory"
+
+[auth]
+redirect_urls = ["https://seo.example.com/auth/callback"]
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = ["app/uninstalled"]
+
+  [[webhooks.subscriptions]]
+  topics = ["app/scopes_update"]
+  uri = "/webhooks/app/scopes_update"
+
+  # Re-check single items when they change in Shopify admin.
+  [[webhooks.subscriptions]]
+  topics = ["products/create", "products/update", "products/delete", "collections/create", "collections/update", "collections/delete"]
+  uri = "/webhooks/resources"

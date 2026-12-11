@@ -1,0 +1,6 @@
+api_version = "2026-10"
+
+[[extensions]]
+name = "SEO Studio schema"
+handle = "seo-schema"
+type = "theme"
