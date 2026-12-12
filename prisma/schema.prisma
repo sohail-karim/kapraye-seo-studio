@@ -241,3 +241,21 @@ model ProviderUsageDaily {
 
   @@unique([providerId, day])
 }
+
+// Google Search Console connection for a store (one Google account per store).
+model GoogleConnection {
+  id              Int      @id @default(autoincrement())
+  shop            String   @unique @db.VarChar(191)
+  email           String?  @db.VarChar(255)
+  refreshTokenEnc String   @db.Text // AES-256-GCM, see app/lib/crypto.server.ts
+  siteUrl         String?  @db.VarChar(255) // the Search Console property, e.g. sc-domain:kapraye.com
+  connectedAt     DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// One-time state values for the Google sign-in, so the callback knows which store started it.
+model OAuthState {
+  state     String   @id @db.VarChar(64)
+  shop      String   @db.VarChar(191)
+  createdAt DateTime @default(now())
+}

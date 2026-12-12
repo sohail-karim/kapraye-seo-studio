@@ -134,6 +134,27 @@ Shopify admin → **Online Store → Themes → Customize → App embeds** → t
 
 ---
 
+## Step 10. Google Search Console (optional, once)
+
+The **Search Console** page shows clicks, impressions, CTR, position, top searches, top pages and quick wins.
+It needs a Google OAuth client:
+
+1. [Google Cloud Console](https://console.cloud.google.com/) → create a project, e.g. "Kapraye SEO Studio".
+2. **APIs & Services → Library** → **Google Search Console API** → **Enable**.
+3. **OAuth consent screen** (Google Auth Platform): User type **External**; app name; your email.
+   Add the scope `https://www.googleapis.com/auth/webmasters.readonly`. Then **Publish app**
+   (in "Testing" Google signs you out every 7 days). Google shows an "unverified app" screen
+   when you connect; for your own account click **Advanced → Go to …**.
+4. **Credentials → Create credentials → OAuth client ID** → **Web application**.
+   Authorized redirect URI: `https://allcoursesfree.net/kapraye-seo-studio/google/callback`
+5. Add to the server `.env`, then **Restart** in Setup Node.js App:
+   ```
+   GOOGLE_CLIENT_ID=...apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=...
+   ```
+6. In the app: **Search Console → Connect Google Search Console**, sign in with the account that owns kapraye.com.
+   The refresh token is stored encrypted with `APP_ENCRYPTION_KEY`. **Disconnect** revokes it.
+
 ## Every update after this
 
 ```powershell
