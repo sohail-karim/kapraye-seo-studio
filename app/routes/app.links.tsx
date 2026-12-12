@@ -9,6 +9,7 @@ import { ACTIVE, enqueue } from "../lib/jobs/queue.server";
 import { LINK_SOURCE, liveCollections, menuHandles } from "../lib/jobs/links.server";
 import { relatedCollections } from "../lib/seo/links";
 import { Muted, adminUrl, shortDate } from "../components/ui";
+import { SectionTabs } from "../components/SectionTabs";
 
 const PAGE = 40;
 
@@ -84,6 +85,7 @@ export default function Links() {
 
   return (
     <s-page heading="Internal links">
+      <SectionTabs />
       {fetcher.data?.message && fetcher.state === "idle" && <s-banner tone={fetcher.data.ok ? "success" : "warning"}>{fetcher.data.message}</s-banner>}
       <s-section>
         <s-stack gap="base">

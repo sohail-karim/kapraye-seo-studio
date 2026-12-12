@@ -7,6 +7,7 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { enqueue } from "../lib/jobs/queue.server";
 import { FIELD_LABEL, ProviderBadge, adminUrl } from "../components/ui";
+import { SectionTabs } from "../components/SectionTabs";
 
 const PAGE = 25;
 
@@ -17,10 +18,12 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const status = url.searchParams.get("status") || "PENDING";
   const page = Math.max(1, Number(url.searchParams.get("page") || 1));
   const where = { shop: session.shop, status, ...(field ? { field } : {}) };
-  const [total, approved, failed, items] = await Promise.all([
+  const [total, approved, failed, pending, byField, items] = await Promise.all([
     db.suggestion.count({ where }),
     db.suggestion.count({ where: { shop: session.shop, status: "APPROVED" } }),
     db.suggestion.count({ where: { shop: session.shop, status: "FAILED" } }),
+    db.suggestion.count({ where: { shop: session.shop, status: "PENDING" } }),
+    db.suggestion.groupBy({ by: ["field"], where: { shop: session.shop, status }, _count: { _all: true } }),
     db.suggestion.findMany({
       where,
       include: { resource: { select: { title: true, gid: true, type: true, handle: true } } },
@@ -29,7 +32,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       take: PAGE,
     }),
   ]);
-  return { total, approved, failed, page, pages: Math.max(1, Math.ceil(total / PAGE)), field, status, items };
+  const fieldCounts = Object.fromEntries(byField.map((r) => [r.field, r._count._all])) as Record<string, number>;
+  const fieldTotal = byField.reduce((a, r) => a + r._count._all, 0);
+  return { total, approved, failed, pending, fieldCounts, fieldTotal, page, pages: Math.max(1, Math.ceil(total / PAGE)), field, status, items };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -102,20 +107,20 @@ function SuggestionRow({ s }: { s: Item }) {
             Hide this {s.resource.type.toLowerCase()} from Google and from the store's search (sets the <s-text type="strong">seo.hidden</s-text> metafield). The page still works for anyone with the link, and you can undo this from History.
           </s-paragraph>
         ) : (
-          <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-            <s-stack gap="small-300">
-              <s-text color="subdued">Now</s-text>
-              <s-text>{s.oldValue?.trim() ? s.oldValue.slice(0, 600) : "(empty)"}</s-text>
-            </s-stack>
-            <s-stack gap="small-300">
-              <s-text color="subdued">Suggested · {text.length} characters</s-text>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
+            <div style={{ background: "#fff4f4", borderRadius: 8, padding: "10px 12px" }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: "#8e0b21", marginBottom: 4, letterSpacing: ".02em" }}>NOW · {(s.oldValue || "").trim().length} characters</div>
+              <div style={{ fontSize: 13, lineHeight: 1.5, color: "#4a4a4a", wordBreak: "break-word" }}>{s.oldValue?.trim() ? s.oldValue.slice(0, 600) : "(empty)"}</div>
+            </div>
+            <div style={{ background: "#f0faf4", borderRadius: 8, padding: "10px 12px" }}>
+              <div style={{ fontSize: 11, fontWeight: 600, color: "#0c5132", marginBottom: 4, letterSpacing: ".02em" }}>NEW · {text.length} characters</div>
               {editing ? (
                 <s-text-area label="Suggested text" labelAccessibilityVisibility="exclusive" value={text} rows={3} maxLength={maxLen} onInput={(e) => setText(e.currentTarget.value)} />
               ) : (
-                <s-text type="strong">{text}</s-text>
+                <div style={{ fontSize: 13, lineHeight: 1.5, color: "#303030", wordBreak: "break-word" }}>{text}</div>
               )}
-            </s-stack>
-          </s-grid>
+            </div>
+          </div>
         )}
 
         {s.error && <s-banner tone="critical">{s.error}</s-banner>}
@@ -160,7 +165,8 @@ export default function Review() {
   const post = (data: Record<string, string>) => fetcher.submit(data, { method: "POST" });
 
   return (
-    <s-page heading="Review fixes" inlineSize="large">
+    <s-page heading="Fixes" inlineSize="large">
+      <SectionTabs counts={{ "Ready to review": d.pending, Approved: d.approved }} />
       <s-button slot="primary-action" variant="primary" disabled={!d.approved} onClick={() => post({ intent: "apply" })}>
         Apply approved ({d.approved.toLocaleString("en-GB")})
       </s-button>
@@ -179,26 +185,27 @@ export default function Review() {
         </s-banner>
       )}
 
-      <s-section>
-        <s-stack direction="inline" gap="base" alignItems="end">
-          <s-select label="Show" value={d.status} onChange={(e) => setParam("status", e.currentTarget.value)}>
-            <s-option value="PENDING">Waiting for review</s-option>
-            <s-option value="APPROVED">Approved, not applied yet</s-option>
-            <s-option value="APPLIED">Applied</s-option>
-            <s-option value="REJECTED">Rejected</s-option>
-            <s-option value="FAILED">Failed</s-option>
-          </s-select>
-          <s-select label="Field" value={d.field} onChange={(e) => setParam("field", e.currentTarget.value)}>
-            <s-option value="">All fields</s-option>
-            {Object.entries(FIELD_LABEL).map(([k, v]) => (
-              <s-option key={k} value={k}>{v}</s-option>
-            ))}
-          </s-select>
-          {d.status === "PENDING" && d.items.length > 0 && (
-            <s-button onClick={() => post({ intent: "approvePage", ids: d.items.map((i) => i.id).join(",") })}>Approve this page ({d.items.length})</s-button>
-          )}
-        </s-stack>
-      </s-section>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginBottom: 16 }}>
+        {[["", "All"], ...Object.entries(FIELD_LABEL)].map(([k, v]) => {
+          const n = k ? d.fieldCounts[k] ?? 0 : d.fieldTotal;
+          if (k && !n && d.field !== k) return null;
+          const on = d.field === k;
+          return (
+            <button
+              key={k || "all"}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setParam("field", k)}
+              style={{ font: "inherit", fontSize: 13, padding: "6px 12px", minHeight: 36, borderRadius: 18, cursor: "pointer", border: `1px solid ${on ? "#303030" : "#c9c9c9"}`, background: on ? "#303030" : "#fff", color: on ? "#fff" : "#303030" }}
+            >
+              {v} {n.toLocaleString("en-GB")}
+            </button>
+          );
+        })}
+        {d.status === "PENDING" && d.items.length > 0 && (
+          <s-button onClick={() => post({ intent: "approvePage", ids: d.items.map((i) => i.id).join(",") })}>Approve this page ({d.items.length})</s-button>
+        )}
+      </div>
 
       {d.items.length === 0 ? (
         <s-section>

@@ -10,6 +10,7 @@ import { normaliseKeyword } from "../lib/jobs/keywords.server";
 import { searchAnalytics } from "../lib/google/gsc.server";
 import { periods } from "../lib/google/report";
 import { Muted, shortDate } from "../components/ui";
+import { SectionTabs } from "../components/SectionTabs";
 
 const MAX_KEYWORDS = 200;
 
@@ -113,6 +114,7 @@ export default function Keywords() {
   if (!d.connected) {
     return (
       <s-page heading="Keywords">
+        <SectionTabs />
         <s-section>
           <s-stack gap="base">
             <s-paragraph>The keyword tracker reads positions from Google Search Console. Connect it first.</s-paragraph>
@@ -125,6 +127,7 @@ export default function Keywords() {
 
   return (
     <s-page heading="Keywords">
+      <SectionTabs />
       <s-button slot="secondary-actions" disabled={d.running || !d.rows.length} onClick={() => post({ intent: "sync" })}>
         {d.running ? "Updating…" : "Update now"}
       </s-button>

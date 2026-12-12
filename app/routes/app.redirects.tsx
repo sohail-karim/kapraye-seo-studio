@@ -10,6 +10,7 @@ import { ACTIVE, enqueue } from "../lib/jobs/queue.server";
 import { createRedirect, deleteRedirect } from "../lib/shopify/redirects.server";
 import type { Suggestion } from "../lib/seo/redirects";
 import { Muted, shortDate } from "../components/ui";
+import { SectionTabs } from "../components/SectionTabs";
 
 const PAGE = 50;
 
@@ -147,6 +148,7 @@ export default function Redirects() {
 
   return (
     <s-page heading="Redirects">
+      <SectionTabs />
       <s-button slot="primary-action" variant="primary" disabled={d.running || !d.connected} onClick={() => post({ intent: "scan" })}>
         {d.running ? "Searching…" : "Find broken URLs"}
       </s-button>

@@ -7,6 +7,7 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { ACTIVE, enqueue } from "../lib/jobs/queue.server";
 import { Muted, shortDate } from "../components/ui";
+import { SectionTabs } from "../components/SectionTabs";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -85,6 +86,7 @@ export default function Speed() {
 
   return (
     <s-page heading="Page speed">
+      <SectionTabs />
       <s-button slot="primary-action" variant="primary" disabled={d.running} onClick={() => post({ intent: "testAll" })}>
         {d.running ? "Testing…" : d.pages.length ? "Test again" : "Test main pages"}
       </s-button>

@@ -11,6 +11,7 @@ import {
 } from "../lib/google/gsc.server";
 import { RANGES, change, dailySeries, opportunities, periods, resourceFromUrl, shortPath, totals } from "../lib/google/report";
 import { Muted, shortDate } from "../components/ui";
+import { SectionTabs } from "../components/SectionTabs";
 
 // Search Console data changes slowly; keep a report for 10 minutes so moving around the app stays fast.
 const CACHE_MS = 10 * 60_000;
@@ -189,6 +190,7 @@ export default function SearchConsole() {
   if (d.state === "setup") {
     return (
       <s-page heading="Search Console">
+        <SectionTabs />
         <s-section heading="Set up the Google connection first">
           <s-stack gap="base">
             <s-paragraph>
@@ -210,6 +212,7 @@ export default function SearchConsole() {
   if (d.state === "connect") {
     return (
       <s-page heading="Search Console">
+        <SectionTabs />
         <s-section heading="Connect Google Search Console">
           <s-stack gap="base">
             <s-paragraph>
@@ -243,6 +246,7 @@ export default function SearchConsole() {
   if (d.state === "error" || d.state === "nosites") {
     return (
       <s-page heading="Search Console">
+        <SectionTabs />
         <s-section>
           <s-stack gap="base">
             {header}
@@ -261,6 +265,7 @@ export default function SearchConsole() {
   const r = d.report;
   return (
     <s-page heading="Search Console">
+      <SectionTabs />
       <s-button slot="secondary-actions" onClick={() => fetcher.submit({ intent: "refresh" }, { method: "POST" })}>
         Refresh
       </s-button>

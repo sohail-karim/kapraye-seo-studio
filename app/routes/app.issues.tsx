@@ -8,6 +8,7 @@ import { ISSUE_CODES, type IssueCode } from "../lib/seo/checks";
 import { enqueue } from "../lib/jobs/queue.server";
 import { countGeneratable } from "../lib/jobs/generate.server";
 import { SeverityBadge, adminUrl, issueLabel } from "../components/ui";
+import { SectionTabs } from "../components/SectionTabs";
 
 const PAGE = 50;
 
@@ -79,7 +80,8 @@ export default function Issues() {
   };
 
   return (
-    <s-page heading="Issues" inlineSize="large">
+    <s-page heading="Fixes" inlineSize="large">
+      <SectionTabs />
       {d.status === "OPEN" && d.total > 0 && (
         <s-button slot="primary-action" variant="primary" disabled={fetcher.state !== "idle"} onClick={() => fetcher.submit({ intent: "fixFilter", code: d.code }, { method: "POST" })}>
           {d.code ? `Write fixes for all ${d.total.toLocaleString("en-GB")}` : "Write fixes for everything"}

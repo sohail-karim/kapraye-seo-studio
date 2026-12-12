@@ -20,14 +20,9 @@ export default function App() {
     <AppProvider apiKey={apiKey}>
       <s-app-nav>
         <s-link href={"/app"}>Dashboard</s-link>
-        <s-link href={"/app/issues"}>Issues</s-link>
-        <s-link href={"/app/review"}>Review fixes</s-link>
-        <s-link href={"/app/search-console"}>Search Console</s-link>
-        <s-link href={"/app/keywords"}>Keywords</s-link>
-        <s-link href={"/app/index-status"}>Index status</s-link>
-        <s-link href={"/app/redirects"}>Redirects</s-link>
-        <s-link href={"/app/speed"}>Page speed</s-link>
-        <s-link href={"/app/links"}>Internal links</s-link>
+        <s-link href={"/app/issues"}>Fixes</s-link>
+        <s-link href={"/app/search-console"}>Google</s-link>
+        <s-link href={"/app/redirects"}>Site health</s-link>
         <s-link href={"/app/history"}>History</s-link>
         <s-link href={"/app/settings"}>Settings</s-link>
       </s-app-nav>

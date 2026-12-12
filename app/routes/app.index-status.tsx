@@ -7,6 +7,7 @@ import db from "../db.server";
 import { ACTIVE, enqueue } from "../lib/jobs/queue.server";
 import { DAILY_CAP, RECHECK_DAYS, checksInLast24h } from "../lib/jobs/index-check.server";
 import { Muted, adminUrl, shortDate } from "../components/ui";
+import { SectionTabs } from "../components/SectionTabs";
 
 const PAGE = 50;
 
@@ -118,6 +119,7 @@ export default function IndexStatus() {
   if (!d.connected) {
     return (
       <s-page heading="Index status">
+        <SectionTabs />
         <s-section>
           <s-stack gap="base">
             <s-paragraph>Index status uses Google Search Console. Connect it first, then come back here.</s-paragraph>
@@ -130,6 +132,7 @@ export default function IndexStatus() {
 
   return (
     <s-page heading="Index status">
+      <SectionTabs />
       <s-button slot="primary-action" variant="primary" disabled={!!d.running} onClick={() => fetcher.submit({ intent: "checkAll" }, { method: "POST" })}>
         {d.running ? "Check running…" : d.checked ? "Check again" : "Check all URLs"}
       </s-button>
