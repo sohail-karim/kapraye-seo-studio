@@ -1,5 +1,6 @@
 import type { LoaderFunctionArgs } from "react-router";
-import { redirect, Form, useLoaderData } from "react-router";
+import { useEffect, useState } from "react";
+import { redirect, Form, useLoaderData, useLocation, useNavigate } from "react-router";
 
 import { login } from "../../shopify.server";
 
@@ -8,7 +9,8 @@ import styles from "./styles.module.css";
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
 
-  if (url.searchParams.get("shop")) {
+  // Inside Shopify admin the frame always carries shop/host/embedded. Send it into the app.
+  if (url.searchParams.get("shop") || url.searchParams.get("embedded") === "1" || url.searchParams.get("host")) {
     throw redirect(`/app?${url.searchParams.toString()}`); // React Router adds the sub-path
   }
 
@@ -17,6 +19,26 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 export default function App() {
   const { showForm } = useLoaderData<typeof loader>();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [embedded, setEmbedded] = useState(false);
+
+  // Pressing Back from an app page inside Shopify admin can land the frame on "/" without the
+  // shop parameters, which used to show this login form. Inside admin, go straight to the app.
+  useEffect(() => {
+    let inFrame = false;
+    try {
+      inFrame = window.top !== window.self;
+    } catch {
+      inFrame = true;
+    }
+    if (inFrame) {
+      setEmbedded(true);
+      navigate(`/app${location.search}`, { replace: true });
+    }
+  }, [navigate, location.search]);
+
+  if (embedded) return null;
 
   return (
     <div className={styles.index}>
