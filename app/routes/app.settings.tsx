@@ -12,18 +12,22 @@ import { TASKS, type ContentTask } from "../lib/ai/types";
 import { paidSpendThisMonthUsd, testProvider, today } from "../lib/ai/engine.server";
 import { DEFAULT_TEMPLATES, type TemplateSet } from "../lib/ai/template";
 import { Muted, shortDate } from "../components/ui";
+import { TemplatePreview, type Sample } from "../components/TemplatePreview";
+import { previewSamples } from "../lib/preview.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const shop = session.shop;
-  const [settings, providers, spend] = await Promise.all([
+  const [settings, providers, spend, samples] = await Promise.all([
     getSettings(shop),
     db.aiProvider.findMany({ where: { shop }, orderBy: { id: "asc" }, include: { usage: { where: { day: today() } } } }),
     paidSpendThisMonthUsd(shop),
+    previewSamples(shop),
   ]);
   return {
     settings,
     spend,
+    samples,
     providers: providers.map(({ apiKeyEnc: _secret, usage, ...p }) => ({ ...p, today: usage[0] ?? null })),
   };
 };
@@ -297,7 +301,7 @@ function RoutingSection({ settings, providers, spend }: { settings: Settings; pr
   );
 }
 
-function GeneralSection({ settings }: { settings: Settings }) {
+function GeneralSection({ settings, samples }: { settings: Settings; samples: Sample[] }) {
   const fetcher = useFetcher<typeof action>();
   const [g, setG] = useState({ storeName: settings.storeName, market: settings.market, storeNotes: settings.storeNotes, autoApply: settings.autoApply });
   const [t, setT] = useState<TemplateSet>(settings.templates);
@@ -326,6 +330,7 @@ function GeneralSection({ settings }: { settings: Settings }) {
         {tpl("seoTitle", "SEO title")}
         {tpl("altText", "Image alt text")}
         {tpl("collectionIntro", "Collection intro")}
+        <TemplatePreview templates={t} storeName={g.storeName} market={g.market} samples={samples} />
         <s-stack direction="inline" gap="small" alignItems="center">
           <s-button variant="primary" loading={fetcher.state !== "idle"} onClick={() => fetcher.submit({ intent: "saveGeneral", ...g, templates: t } as any, { method: "POST", encType: "application/json" })}>
             Save
@@ -377,7 +382,7 @@ export default function SettingsPage() {
       </s-section>
 
       <RoutingSection key={JSON.stringify(d.settings.routing)} settings={d.settings} providers={d.providers} spend={d.spend} />
-      <GeneralSection settings={d.settings} />
+      <GeneralSection settings={d.settings} samples={d.samples} />
     </s-page>
   );
 }
