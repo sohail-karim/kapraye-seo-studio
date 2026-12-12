@@ -301,3 +301,30 @@ model BrokenUrl {
   @@unique([shop, path(length: 191)])
   @@index([shop, status])
 }
+
+// A search phrase the store wants to rank for, tracked daily from Search Console.
+model TrackedKeyword {
+  id        Int           @id @default(autoincrement())
+  shop      String        @db.VarChar(191)
+  keyword   String        @db.VarChar(191)
+  country   String        @default("") @db.VarChar(3) // "" = all countries, "gbr" = United Kingdom
+  topPage   String?       @db.VarChar(512) // the store page Google shows most for it
+  syncedAt  DateTime?
+  createdAt DateTime      @default(now())
+  ranks     KeywordRank[]
+
+  @@unique([shop, keyword, country])
+}
+
+// One day of Search Console data for a tracked keyword.
+model KeywordRank {
+  id          Int            @id @default(autoincrement())
+  keywordId   Int
+  keyword     TrackedKeyword @relation(fields: [keywordId], references: [id], onDelete: Cascade)
+  date        DateTime       @db.Date
+  position    Float
+  clicks      Int
+  impressions Int
+
+  @@unique([keywordId, date])
+}

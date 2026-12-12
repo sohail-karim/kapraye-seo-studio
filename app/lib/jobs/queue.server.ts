@@ -1,6 +1,6 @@
 import db from "../../db.server";
 
-export type JobType = "SCAN" | "GENERATE" | "APPLY" | "UNDO" | "SYNC_RESOURCE" | "INDEX_CHECK" | "BROKEN_SCAN";
+export type JobType = "SCAN" | "GENERATE" | "APPLY" | "UNDO" | "SYNC_RESOURCE" | "INDEX_CHECK" | "BROKEN_SCAN" | "KEYWORD_SYNC";
 export const ACTIVE = ["QUEUED", "RUNNING", "WAITING"];
 
 export interface LogLine { at: string; m: string }

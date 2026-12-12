@@ -155,6 +155,8 @@ export interface QueryOptions {
   dimensions?: ("date" | "query" | "page" | "country" | "device")[];
   rowLimit?: number;
   country?: string; // ISO 3166-1 alpha-3, e.g. "gbr"
+  /** Raw Search Console filters (used instead of country when given). */
+  filters?: { dimension: string; operator: string; expression: string }[];
 }
 
 export async function searchAnalytics(shop: string, siteUrl: string, o: QueryOptions): Promise<Row[]> {
@@ -165,7 +167,8 @@ export async function searchAnalytics(shop: string, siteUrl: string, o: QueryOpt
     rowLimit: o.rowLimit || 1000,
     dataState: "all", // include the last 2 days, which Google marks as fresh/incomplete
   };
-  if (o.country) body.dimensionFilterGroups = [{ filters: [{ dimension: "country", operator: "equals", expression: o.country }] }];
+  if (o.filters?.length) body.dimensionFilterGroups = [{ groupType: "and", filters: o.filters }];
+  else if (o.country) body.dimensionFilterGroups = [{ filters: [{ dimension: "country", operator: "equals", expression: o.country }] }];
   const d = await api<{ rows?: Row[] }>(shop, `/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, body);
   return d.rows || [];
 }

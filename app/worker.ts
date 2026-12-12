@@ -17,6 +17,8 @@ const log = (m: string) => console.log(`[${new Date().toISOString()}] ${m}`);
 
 try {
   await recordCronHeartbeat();
+  const { enqueueDailyKeywordSyncs } = await import("./lib/jobs/keywords.server");
+  await enqueueDailyKeywordSyncs();
   const r = await runJobs({ budgetMs: budget, log, source: "cron" });
   if (r.locked) log("another runner holds the lock; exiting");
   else log(`ran ${r.steps} steps on jobs ${r.jobsTouched.join(", ") || "(none)"} in ${Math.round((Date.now() - started.getTime()) / 1000)}s`);
