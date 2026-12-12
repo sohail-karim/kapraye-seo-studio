@@ -328,3 +328,27 @@ model KeywordRank {
 
   @@unique([keywordId, date])
 }
+
+// Latest PageSpeed Insights (Lighthouse + real-user Core Web Vitals) result for a page and device.
+model PageSpeed {
+  id            Int      @id @default(autoincrement())
+  shop          String   @db.VarChar(191)
+  url           String   @db.VarChar(512)
+  label         String?  @db.VarChar(255)
+  strategy      String   @db.VarChar(8) // mobile | desktop
+  score         Int?     // 0-100 Lighthouse performance score
+  prevScore     Int?
+  lcpMs         Int?
+  cls           Float?
+  tbtMs         Int?
+  fcpMs         Int?
+  fieldCategory String?  @db.VarChar(16) // FAST | AVERAGE | SLOW (real users, Chrome UX Report)
+  fieldLcpMs    Int?
+  fieldInpMs    Int?
+  fieldCls      Float?
+  opportunities Json? // [{ title, savingsMs }]
+  error         String?  @db.VarChar(512)
+  checkedAt     DateTime @default(now())
+
+  @@unique([shop, url(length: 191), strategy])
+}

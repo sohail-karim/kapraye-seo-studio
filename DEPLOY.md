@@ -154,6 +154,9 @@ It needs a Google OAuth client:
    ```
 6. In the app: **Search Console → Connect Google Search Console**, sign in with the account that owns kapraye.com.
    The refresh token is stored encrypted with `APP_ENCRYPTION_KEY`. **Disconnect** revokes it.
+7. Optional, for **Page speed**: in the same project enable **PageSpeed Insights API**, then
+   **Credentials → Create credentials → API key** (restrict it to that API) and add `PAGESPEED_API_KEY=...` to `.env`.
+   Without it Google allows only a few tests at a time.
 
 ## Every update after this
 
