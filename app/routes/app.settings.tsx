@@ -14,6 +14,8 @@ import { DEFAULT_TEMPLATES, type TemplateSet } from "../lib/ai/template";
 import { Muted, shortDate } from "../components/ui";
 import { TemplatePreview, type Sample } from "../components/TemplatePreview";
 import { previewSamples } from "../lib/preview.server";
+import { mailConfigured, parseEmails } from "../lib/mail.server";
+import { sendWeeklyReport } from "../lib/report/weekly.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
@@ -28,6 +30,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     settings,
     spend,
     samples,
+    mailReady: mailConfigured(),
     providers: providers.map(({ apiKeyEnc: _secret, usage, ...p }) => ({ ...p, today: usage[0] ?? null })),
   };
 };
@@ -104,6 +107,23 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     });
     return { ok: true, message: "Routing saved" };
   }
+  if (intent === "saveReport") {
+    const emails = parseEmails(String(body.reportEmails || ""));
+    if (body.weeklyReport && !emails.length) return { ok: false, message: "Enter at least one email address." };
+    await saveSettings(shop, { weeklyReport: !!body.weeklyReport, reportEmails: emails.join(", ") });
+    return { ok: true, message: body.weeklyReport ? `Weekly report on, to ${emails.join(", ")}` : "Weekly report off" };
+  }
+  if (intent === "sendReport") {
+    try {
+      const emails = parseEmails(String(body.reportEmails || ""));
+      if (emails.length) await saveSettings(shop, { reportEmails: emails.join(", ") });
+      const to = await sendWeeklyReport(shop);
+      return { ok: true, message: `Report sent to ${to.join(", ")}` };
+    } catch (e) {
+      return { ok: false, message: (e as Error).message.slice(0, 300) };
+    }
+  }
+
   if (intent === "saveGeneral") {
     const t = (body.templates || {}) as Partial<TemplateSet>;
     await saveSettings(shop, {
@@ -343,6 +363,40 @@ function GeneralSection({ settings, samples }: { settings: Settings; samples: Sa
   );
 }
 
+function ReportSection({ settings, mailReady }: { settings: Settings; mailReady: boolean }) {
+  const fetcher = useFetcher<typeof action>();
+  const [on, setOn] = useState(settings.weeklyReport);
+  const [emails, setEmails] = useState(settings.reportEmails);
+  const busy = fetcher.state !== "idle";
+  return (
+    <s-section heading="Weekly email report">
+      <s-stack gap="base">
+        <Muted>
+          Every week: health score, open issues, fixes made, Google clicks and views, keyword movers, index status, broken URLs and
+          home page speed.{settings.lastReportAt ? ` Last sent ${shortDate(settings.lastReportAt)}.` : ""}
+        </Muted>
+        {!mailReady && (
+          <s-banner tone="warning">
+            Email is not set up on the server yet. Add SMTP_HOST, SMTP_USER and SMTP_PASS (a cPanel mailbox works) to .env and Restart.
+            See DEPLOY.md, Step 11.
+          </s-banner>
+        )}
+        <s-checkbox label="Email me a weekly SEO report" checked={on} onChange={(e) => setOn(e.currentTarget.checked)} />
+        <s-text-field label="Send to" placeholder="you@example.com, partner@example.com" value={emails} onInput={(e) => setEmails(e.currentTarget.value)} />
+        <s-stack direction="inline" gap="small" alignItems="center">
+          <s-button variant="primary" loading={busy && (fetcher.json as any)?.intent === "saveReport"} onClick={() => fetcher.submit({ intent: "saveReport", weeklyReport: on, reportEmails: emails } as any, { method: "POST", encType: "application/json" })}>
+            Save
+          </s-button>
+          <s-button disabled={!mailReady} loading={busy && (fetcher.json as any)?.intent === "sendReport"} onClick={() => fetcher.submit({ intent: "sendReport", reportEmails: emails } as any, { method: "POST", encType: "application/json" })}>
+            Send a report now
+          </s-button>
+          {fetcher.data?.message && !busy && <s-text tone={fetcher.data.ok ? "success" : "critical"}>{fetcher.data.message}</s-text>}
+        </s-stack>
+      </s-stack>
+    </s-section>
+  );
+}
+
 export default function SettingsPage() {
   const d = useLoaderData<typeof loader>();
   const [form, setForm] = useState<null | "new" | ProviderRow>(null);
@@ -383,6 +437,7 @@ export default function SettingsPage() {
 
       <RoutingSection key={JSON.stringify(d.settings.routing)} settings={d.settings} providers={d.providers} spend={d.spend} />
       <GeneralSection settings={d.settings} samples={d.samples} />
+      <ReportSection settings={d.settings} mailReady={d.mailReady} />
     </s-page>
   );
 }

@@ -158,6 +158,20 @@ It needs a Google OAuth client:
    **Credentials → Create credentials → API key** (restrict it to that API) and add `PAGESPEED_API_KEY=...` to `.env`.
    Without it Google allows only a few tests at a time.
 
+## Step 11. Weekly email report (optional)
+
+1. cPanel → **Email Accounts** → create e.g. `seo@allcoursesfree.net`.
+2. Add to `.env`, then **Restart**:
+   ```
+   SMTP_HOST=mail.allcoursesfree.net
+   SMTP_PORT=465
+   SMTP_USER=seo@allcoursesfree.net
+   SMTP_PASS=the mailbox password
+   REPORT_FROM=Kapraye SEO Studio <seo@allcoursesfree.net>
+   ```
+3. In the app: **Settings → Weekly email report**, tick the box, enter your address, **Send a report now** to test.
+   The cron worker sends it once a week after that.
+
 ## Every update after this
 
 ```powershell

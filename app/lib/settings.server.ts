@@ -13,6 +13,9 @@ export interface Settings {
   monthlyBudgetUsd: number; // paid providers only
   templates: TemplateSet;
   autoApply: boolean; // apply suggestions without review (off by default)
+  weeklyReport: boolean; // email a weekly SEO report
+  reportEmails: string; // comma-separated recipients
+  lastReportAt: string | null; // ISO time of the last weekly report sent
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -24,6 +27,9 @@ export const DEFAULT_SETTINGS: Settings = {
   monthlyBudgetUsd: 10,
   templates: DEFAULT_TEMPLATES,
   autoApply: false,
+  weeklyReport: false,
+  reportEmails: "",
+  lastReportAt: null,
 };
 
 export function mergeSettings(raw: unknown): Settings {

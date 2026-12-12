@@ -19,6 +19,8 @@ try {
   await recordCronHeartbeat();
   const { enqueueDailyKeywordSyncs } = await import("./lib/jobs/keywords.server");
   await enqueueDailyKeywordSyncs();
+  const { sendDueWeeklyReports } = await import("./lib/report/weekly.server");
+  await sendDueWeeklyReports(log);
   const r = await runJobs({ budgetMs: budget, log, source: "cron" });
   if (r.locked) log("another runner holds the lock; exiting");
   else log(`ran ${r.steps} steps on jobs ${r.jobsTouched.join(", ") || "(none)"} in ${Math.round((Date.now() - started.getTime()) / 1000)}s`);
