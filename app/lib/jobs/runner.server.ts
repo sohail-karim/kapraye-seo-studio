@@ -14,6 +14,7 @@ import { indexCheckHandler } from "./index-check.server";
 import { brokenScanHandler } from "./broken.server";
 import { keywordSyncHandler } from "./keywords.server";
 import { pageSpeedHandler } from "./pagespeed.server";
+import { internalLinksHandler } from "./links.server";
 
 const HANDLERS: Record<string, JobHandler> = {
   SCAN: scanHandler,
@@ -25,6 +26,7 @@ const HANDLERS: Record<string, JobHandler> = {
   BROKEN_SCAN: brokenScanHandler,
   KEYWORD_SYNC: keywordSyncHandler,
   PAGESPEED: pageSpeedHandler,
+  INTERNAL_LINKS: internalLinksHandler,
 };
 
 const LOCK = "jobs";

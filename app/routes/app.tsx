@@ -27,6 +27,7 @@ export default function App() {
         <s-link href={"/app/index-status"}>Index status</s-link>
         <s-link href={"/app/redirects"}>Redirects</s-link>
         <s-link href={"/app/speed"}>Page speed</s-link>
+        <s-link href={"/app/links"}>Internal links</s-link>
         <s-link href={"/app/history"}>History</s-link>
         <s-link href={"/app/settings"}>Settings</s-link>
       </s-app-nav>
