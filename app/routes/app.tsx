@@ -23,6 +23,7 @@ export default function App() {
         <s-link href={"/app/issues"}>Issues</s-link>
         <s-link href={"/app/review"}>Review fixes</s-link>
         <s-link href={"/app/search-console"}>Search Console</s-link>
+        <s-link href={"/app/index-status"}>Index status</s-link>
         <s-link href={"/app/history"}>History</s-link>
         <s-link href={"/app/settings"}>Settings</s-link>
       </s-app-nav>

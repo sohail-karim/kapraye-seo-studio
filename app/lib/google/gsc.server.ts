@@ -109,7 +109,7 @@ async function accessToken(shop: string): Promise<string> {
 
 async function api<T>(shop: string, path: string, body?: unknown): Promise<T> {
   const token = await accessToken(shop);
-  const res = await fetch(`${API}${path}`, {
+  const res = await fetch(path.startsWith("https://") ? path : `${API}${path}`, {
     method: body ? "POST" : "GET",
     headers: { authorization: `Bearer ${token}`, ...(body ? { "content-type": "application/json" } : {}) },
     body: body ? JSON.stringify(body) : undefined,
@@ -168,6 +168,33 @@ export async function searchAnalytics(shop: string, siteUrl: string, o: QueryOpt
   if (o.country) body.dimensionFilterGroups = [{ filters: [{ dimension: "country", operator: "equals", expression: o.country }] }];
   const d = await api<{ rows?: Row[] }>(shop, `/sites/${encodeURIComponent(siteUrl)}/searchAnalytics/query`, body);
   return d.rows || [];
+}
+
+/** The public origin of a property: sc-domain:kapraye.com -> https://kapraye.com */
+export function siteOrigin(siteUrl: string): string {
+  if (siteUrl.startsWith("sc-domain:")) return `https://${siteUrl.slice("sc-domain:".length)}`;
+  return siteUrl.replace(/\/+$/, "");
+}
+
+export interface Inspection {
+  verdict?: string;
+  coverageState?: string;
+  indexingState?: string;
+  pageFetchState?: string;
+  robotsTxtState?: string;
+  googleCanonical?: string;
+  userCanonical?: string;
+  lastCrawlTime?: string;
+}
+
+/** URL Inspection API: Google's index status for one URL. Quota: 2,000 a day and 600 a minute per property. */
+export async function inspectUrl(shop: string, siteUrl: string, url: string): Promise<Inspection> {
+  const d = await api<any>(shop, "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect", {
+    inspectionUrl: url,
+    siteUrl,
+    languageCode: "en-GB",
+  });
+  return (d?.inspectionResult?.indexStatusResult || {}) as Inspection;
 }
 
 export async function disconnect(shop: string): Promise<void> {

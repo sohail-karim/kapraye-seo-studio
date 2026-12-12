@@ -259,3 +259,25 @@ model OAuthState {
   shop      String   @db.VarChar(191)
   createdAt DateTime @default(now())
 }
+
+// Google's index status for a store URL, from the Search Console URL Inspection API.
+model IndexStatus {
+  id              Int       @id @default(autoincrement())
+  shop            String    @db.VarChar(191)
+  url             String    @db.VarChar(512)
+  resourceId      Int?
+  verdict         String?   @db.VarChar(32) // PASS | NEUTRAL | FAIL | PARTIAL
+  coverageState   String?   @db.VarChar(191) // e.g. "Crawled - currently not indexed"
+  indexingState   String?   @db.VarChar(64)
+  pageFetchState  String?   @db.VarChar(64)
+  robotsTxtState  String?   @db.VarChar(32)
+  googleCanonical String?   @db.VarChar(512)
+  userCanonical   String?   @db.VarChar(512)
+  lastCrawlTime   DateTime?
+  error           String?   @db.VarChar(512)
+  checkedAt       DateTime  @default(now())
+
+  @@unique([shop, url(length: 191)])
+  @@index([shop, coverageState])
+  @@index([shop, checkedAt])
+}
