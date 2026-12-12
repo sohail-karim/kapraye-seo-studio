@@ -11,6 +11,7 @@ import { generateHandler } from "./generate.server";
 import { applyHandler, undoHandler } from "./apply.server";
 import { syncHandler } from "./sync.server";
 import { indexCheckHandler } from "./index-check.server";
+import { brokenScanHandler } from "./broken.server";
 
 const HANDLERS: Record<string, JobHandler> = {
   SCAN: scanHandler,
@@ -19,6 +20,7 @@ const HANDLERS: Record<string, JobHandler> = {
   UNDO: undoHandler,
   SYNC_RESOURCE: syncHandler,
   INDEX_CHECK: indexCheckHandler,
+  BROKEN_SCAN: brokenScanHandler,
 };
 
 const LOCK = "jobs";

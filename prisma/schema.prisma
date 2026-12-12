@@ -281,3 +281,23 @@ model IndexStatus {
   @@index([shop, coverageState])
   @@index([shop, checkedAt])
 }
+
+// A store URL that no longer works (found in Google data, an index check, or a deleted product).
+model BrokenUrl {
+  id          Int      @id @default(autoincrement())
+  shop        String   @db.VarChar(191)
+  path        String   @db.VarChar(512) // e.g. /products/old-handle
+  source      String   @db.VarChar(16) // search | index | deleted
+  title       String?  @db.VarChar(512) // the deleted item's title, when known
+  clicks      Int      @default(0)
+  impressions Int      @default(0)
+  httpStatus  Int?
+  suggestions Json? // [{ path, title, type, score }]
+  status      String   @default("OPEN") @db.VarChar(16) // OPEN | FIXED | IGNORED
+  target      String?  @db.VarChar(512)
+  foundAt     DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([shop, path(length: 191)])
+  @@index([shop, status])
+}
