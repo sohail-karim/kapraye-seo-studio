@@ -1,8 +1,8 @@
 # Deploy Kapraye SEO Studio: GitHub → Namecheap (automatic)
 
 - **Code:** https://github.com/sohail-karim/kapraye-seo-studio (private, branch `main`)
-- **Live app address:** https://allcoursesfree.net/kapraye-seo-studio (a sub-path of your Namecheap domain)
-- **App folder on the server:** `/home/CPANELUSER/kapraye-seo-studio` (outside `public_html`; cPanel adds a small `public_html/kapraye-seo-studio/.htaccess` that points the path at the app, leave it alone)
+- **Live app address:** https://seo.allcoursesfree.net (a subdomain on your Namecheap hosting; moved there from allcoursesfree.net/kapraye-seo-studio on 12 Dec 2026 so the admin URL has no doubled name)
+- **App folder on the server:** `/home/CPANELUSER/kapraye-seo-studio` (outside `public_html`; cPanel adds a small `.htaccess` in the subdomain's folder `/home/CPANELUSER/seo.allcoursesfree.net` that points it at the app, leave it alone)
 
 Replace `CPANELUSER` everywhere below with your cPanel user name (shown at the top right of cPanel).
 
@@ -16,11 +16,11 @@ The server's `.env`, the MySQL data and the cron job are never touched by a depl
 
 The code is pushed to `sohail-karim/kapraye-seo-studio`, including `.github/workflows/deploy.yml`. The first run in the Actions tab fails until Step 5 is done. That is expected.
 
-## Step 2. https on allcoursesfree.net
+## Step 2. https on seo.allcoursesfree.net
 
 No subdomain is needed. Just make sure the domain has a valid certificate, because Shopify only accepts https:
 
-cPanel → **SSL/TLS Status** → tick `allcoursesfree.net` (and `www.allcoursesfree.net`) → **Run AutoSSL** if it is not already green.
+cPanel → **Domains** → create `seo.allcoursesfree.net` if it is missing, then **SSL/TLS Status** → tick it → **Run AutoSSL** if it is not already green.
 
 ## Step 3. MySQL database (cPanel → MySQL Databases)
 
@@ -40,7 +40,7 @@ mysql://CPANELUSER_kss:PASSWORD@localhost:3306/CPANELUSER_kss
    - Node.js version: **22.x** (22.12 or newer)
    - Application mode: **Production**
    - Application root: `kapraye-seo-studio`
-   - Application URL: pick `allcoursesfree.net` and type `kapraye-seo-studio` in the path box
+   - Application URL: pick `seo.allcoursesfree.net` and leave the path box empty
    - Application startup file: `server.cjs`
 2. Click **Create**.
 3. At the top of the app page, cPanel shows a command like:
@@ -51,7 +51,7 @@ mysql://CPANELUSER_kss:PASSWORD@localhost:3306/CPANELUSER_kss
 ```
 SHOPIFY_API_KEY=client-id-from-dev-dashboard
 SHOPIFY_API_SECRET=client-secret-from-dev-dashboard
-SHOPIFY_APP_URL=https://allcoursesfree.net/kapraye-seo-studio
+SHOPIFY_APP_URL=https://seo.allcoursesfree.net
 SCOPES=read_products,write_products,read_content,write_content,read_online_store_navigation,write_online_store_navigation,read_themes,read_files,write_files,read_markets,read_locales,read_inventory
 DATABASE_URL="mysql://CPANELUSER_kss:PASSWORD@localhost:3306/CPANELUSER_kss"
 APP_ENCRYPTION_KEY=paste-64-characters-here
@@ -97,11 +97,11 @@ It should log you in. Type `exit` to leave. If it times out, use the server name
 
 1. https://github.com/sohail-karim/kapraye-seo-studio/actions → **Deploy to Namecheap** → **Run workflow** → **Run workflow**.
 2. Wait for the green tick (about 5 minutes).
-3. Open https://allcoursesfree.net/kapraye-seo-studio/. It should show the "Kapraye SEO Studio" page with a shop domain box.
+3. Open https://seo.allcoursesfree.net/. It should show the "Kapraye SEO Studio" page with a shop domain box.
 
 ## Step 7. Shopify Dev Dashboard (from your PC, once)
 
-`shopify.app.toml` already uses `https://allcoursesfree.net/kapraye-seo-studio` for the app URL, the sign-in callback and the webhooks. The GitHub build already sets the sub-path (`APP_BASE_PATH=/kapraye-seo-studio`).
+`shopify.app.toml` already uses `https://seo.allcoursesfree.net` for the app URL, the sign-in callback and the webhooks. The GitHub build serves the app from the domain root (`APP_BASE_PATH=/`).
 
 1. Install the Shopify CLI: `npm install -g @shopify/cli`
 2. In the project folder:
@@ -146,7 +146,7 @@ It needs a Google OAuth client:
    (in "Testing" Google signs you out every 7 days). Google shows an "unverified app" screen
    when you connect; for your own account click **Advanced → Go to …**.
 4. **Credentials → Create credentials → OAuth client ID** → **Web application**.
-   Authorized redirect URI: `https://allcoursesfree.net/kapraye-seo-studio/google/callback`
+   Authorized redirect URI: `https://seo.allcoursesfree.net/google/callback`
 5. Add to the server `.env`, then **Restart** in Setup Node.js App:
    ```
    GOOGLE_CLIENT_ID=...apps.googleusercontent.com
@@ -194,6 +194,6 @@ If the change touches `shopify.app.toml` (scopes, webhooks) or `extensions/` (th
 | `Missing .env` | Create `.env` in `/home/CPANELUSER/kapraye-seo-studio` (Step 4). |
 | `P1000` / `Authentication failed against database` | Wrong user, password or database name in `DATABASE_URL`. URL-encode symbols in the password. |
 | Site shows an error | cPanel → Setup Node.js App → the app → Restart. The error log path is shown on that page. |
-| allcoursesfree.net/kapraye-seo-studio shows your main website's 404 page | The Node.js app's URL path is not set (Step 4), or `public_html/kapraye-seo-studio/.htaccess` was deleted. Edit the app in Setup Node.js App and save it again to recreate it. |
-| Page loads without styling, or links go to allcoursesfree.net/app | The build was made without the sub-path. Re-run the workflow; the build step must show `APP_BASE_PATH: /kapraye-seo-studio`. |
+| seo.allcoursesfree.net shows a blank or default page | The Node.js app's URL is not set to the subdomain (Step 4), or its `.htaccess` was deleted. Edit the app in Setup Node.js App and save it again to recreate it. |
+| Page loads without styling, or links point to a folder path | The build used the wrong base path. Re-run the workflow; the build step must show `APP_BASE_PATH: /`. |
 | Jobs never finish | Check the cron command (Step 8) and `worker.log` in the app folder. |

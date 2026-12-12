@@ -73,7 +73,7 @@ export async function buildWeeklyReport(shop: string) {
   const checked = idx.reduce((a, g) => a + g._count._all, 0);
   const indexed = idx.filter((g) => /indexed/i.test(g.coverageState || "") && !/not indexed/i.test(g.coverageState || "")).reduce((a, g) => a + g._count._all, 0);
   const storeHandle = shop.replace(/\.myshopify\.com$/, "");
-  const appUrl = `https://admin.shopify.com/store/${storeHandle}/apps/kapraye-seo-tools/kapraye-seo-studio/app`;
+  const appUrl = `https://admin.shopify.com/store/${storeHandle}/apps/kapraye-seo-tools/app`;
 
   const rows: [string, string][] = [];
   rows.push(["SEO health score", score === null ? "Run a scan" : `${score}/100${prevScore !== null && prevScore !== score ? ` (was ${prevScore})` : ""}`]);

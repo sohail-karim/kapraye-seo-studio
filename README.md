@@ -21,7 +21,7 @@ Phase 2 (redirects, broken links, sitemaps, reports) has its tables ready but no
 
 ## Running under a sub-path
 
-The app is built to live at `https://allcoursesfree.net/kapraye-seo-studio`. The sub-path is set at build time with `APP_BASE_PATH=/kapraye-seo-studio` (the GitHub workflow sets it). `SHOPIFY_APP_URL` in `.env` must include the same path. Leave `APP_BASE_PATH` empty to run at a domain root.
+The app lives at the root of `https://seo.allcoursesfree.net` (the GitHub workflow builds with `APP_BASE_PATH=/`). To host it under a sub-path instead, set `APP_BASE_PATH=/folder` for the build and include the same path in `SHOPIFY_APP_URL`.
 
 The step-by-step guide for GitHub and Namecheap is [DEPLOY.md](DEPLOY.md).
 
@@ -51,7 +51,7 @@ You need: Node 22.12 or newer on your PC, the Shopify CLI (`npm install -g @shop
 
 1. Go to the Shopify Dev Dashboard (dev.shopify.com), open **Apps** and choose **Create app**. Name it "Kapraye SEO Studio".
 2. On your PC, in this folder, run `npm install`, then `npm run config:link` and pick the app you just made. This fills `client_id` in `shopify.app.toml`.
-3. `shopify.app.toml` is set for `https://allcoursesfree.net/kapraye-seo-studio`. If you host it somewhere else, change every URL in it and set `APP_BASE_PATH` for the build (see below).
+3. `shopify.app.toml` is set for `https://seo.allcoursesfree.net`. If you host it somewhere else, change every URL in it and set `APP_BASE_PATH` for the build (see below).
 4. Run `npm run deploy`. This sends the scopes, webhooks and the theme app embed to Shopify.
 5. In the Dev Dashboard, choose **custom distribution** for kapraye.com and open the install link later, after step 3.
 
@@ -78,7 +78,7 @@ In cPanel, **Setup Node.js App**, **Create Application**:
 - Node.js version: 22 (the newest 22.x offered; it must be 22.12 or newer)
 - Application mode: Production
 - Application root: `kapraye-seo-studio`
-- Application URL: `allcoursesfree.net` with the path `kapraye-seo-studio`
+- Application URL: `seo.allcoursesfree.net` with an empty path
 - Application startup file: `server.cjs`
 
 Then:

@@ -21,7 +21,7 @@ export function googleConfigured(): boolean {
   return !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 }
 
-/** The callback address registered in Google Cloud, e.g. https://allcoursesfree.net/kapraye-seo-studio/google/callback */
+/** The callback address registered in Google Cloud, e.g. https://seo.allcoursesfree.net/google/callback */
 export function redirectUri(): string {
   return `${(process.env.SHOPIFY_APP_URL || "").replace(/\/+$/, "")}/google/callback`;
 }

@@ -1,12 +1,11 @@
 # Kapraye SEO Studio – app configuration.
-# The app lives under a sub-path: https://allcoursesfree.net/kapraye-seo-studio
+# The app lives at the root of its own subdomain: https://seo.allcoursesfree.net
 # Linked with `npm run config:link`; push config and the theme embed with `npm run deploy`.
 client_id = "dbe2ed102c1a9dcd37988f3c1b437dca"
 name = "Kapraye SEO Studio"
-# Admin URL slug. Kept different from the hosting folder (/kapraye-seo-studio), because Shopify
-# shows the app's own path after it: admin.shopify.com/store/kapraye/apps/kapraye-seo-tools/kapraye-seo-studio/app
+# Admin URL slug (handles are unique across Shopify): admin.shopify.com/store/kapraye/apps/kapraye-seo-tools/app
 handle = "kapraye-seo-tools"
-application_url = "https://allcoursesfree.net/kapraye-seo-studio"
+application_url = "https://seo.allcoursesfree.net"
 embedded = true
 
 [build]
@@ -16,20 +15,20 @@ automatically_update_urls_on_dev = false
 scopes = "read_products,write_products,read_content,write_content,read_online_store_navigation,write_online_store_navigation,read_themes,read_files,write_files,read_markets,read_locales,read_inventory"
 
 [auth]
-redirect_urls = ["https://allcoursesfree.net/kapraye-seo-studio/auth/callback"]
+redirect_urls = ["https://seo.allcoursesfree.net/auth/callback"]
 
 [webhooks]
 api_version = "2026-10"
 
   [[webhooks.subscriptions]]
-  uri = "https://allcoursesfree.net/kapraye-seo-studio/webhooks/app/uninstalled"
+  uri = "https://seo.allcoursesfree.net/webhooks/app/uninstalled"
   topics = ["app/uninstalled"]
 
   [[webhooks.subscriptions]]
   topics = ["app/scopes_update"]
-  uri = "https://allcoursesfree.net/kapraye-seo-studio/webhooks/app/scopes_update"
+  uri = "https://seo.allcoursesfree.net/webhooks/app/scopes_update"
 
   # Re-check single items when they change in Shopify admin.
   [[webhooks.subscriptions]]
   topics = ["products/create", "products/update", "products/delete", "collections/create", "collections/update", "collections/delete"]
-  uri = "https://allcoursesfree.net/kapraye-seo-studio/webhooks/resources"
+  uri = "https://seo.allcoursesfree.net/webhooks/resources"

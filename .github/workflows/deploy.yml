@@ -41,9 +41,9 @@ jobs:
 
       - name: Build
         env:
-          # The app lives at https://allcoursesfree.net/kapraye-seo-studio. To move it, set a repository
-          # variable APP_BASE_PATH (Settings > Secrets and variables > Actions > Variables); use "/" for a domain root.
-          APP_BASE_PATH: ${{ vars.APP_BASE_PATH || '/kapraye-seo-studio' }}
+          # The app lives at the root of https://seo.allcoursesfree.net. To put it under a sub-path instead, set a
+          # repository variable APP_BASE_PATH (Settings > Secrets and variables > Actions > Variables), e.g. "/my-folder".
+          APP_BASE_PATH: ${{ vars.APP_BASE_PATH || '/' }}
         run: npm run build
 
       - name: Set up SSH
