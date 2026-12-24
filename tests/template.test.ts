@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TemplateProvider, fill } from "../app/lib/ai/template";
+import { TemplateProvider, brandsText, fill } from "../app/lib/ai/template";
 import type { ContentRequest } from "../app/lib/ai/types";
 
 const req = (over: Partial<ContentRequest> = {}): ContentRequest => ({
@@ -29,5 +29,14 @@ describe("template provider", () => {
     expect(alt).toMatch(/view 2$/);
     const col = (await p.generate(req({ task: "metaDescription", resource: { type: "COLLECTION", title: "Lawn Collection", productsCount: 42 } }))).text;
     expect(col).toContain("42");
+  });
+  it("names the brands in collection text without overclaiming", async () => {
+    expect(brandsText(["Endless Us (MUSHQ)", "First Forever (MUSHQ)"], 2)).toBe(" by Mushq");
+    expect(brandsText(["A (MUSHQ)", "B (Iznik)"], 40)).toBe(" including Mushq and Iznik");
+    expect(brandsText(["A (Look 2) (ASIM JOFA)"], 1)).toBe(" by Asim Jofa");
+    expect(brandsText(["No vendor here"], 1)).toBe("");
+    expect(brandsText(undefined, 5)).toBe("");
+    const col = (await new TemplateProvider().generate(req({ resource: { type: "COLLECTION", title: "Lawn Collection", productsCount: 42, sampleProducts: ["A (MUSHQ)", "B (Iznik)"] } }))).text;
+    expect(col).toContain("42 Pakistani designer outfits including Mushq and Iznik.");
   });
 });

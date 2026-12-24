@@ -39,6 +39,26 @@ export function fill(template: string, values: Record<string, string | number | 
     .trim();
 }
 
+/**
+ * " by Mushq" or " including Mushq, Iznik and Charizma", from sample titles that end in "(Vendor)".
+ * "by" is used only when the samples cover the whole collection, so it never overclaims.
+ */
+export function brandsText(samples: string[] = [], productsCount?: number | null): string {
+  const seen = new Map<string, string>();
+  for (const s of samples) {
+    const vendor = s.match(/\(([^()]+)\)\s*$/)?.[1].trim();
+    if (!vendor || seen.has(vendor.toLowerCase())) continue;
+    // Shop vendors are often typed in capitals: "ASIM JOFA" -> "Asim Jofa".
+    const shouting = vendor.length > 3 && vendor === vendor.toUpperCase();
+    seen.set(vendor.toLowerCase(), shouting ? vendor.toLowerCase().replace(/(^|[\s-])\p{L}/gu, (c) => c.toUpperCase()) : vendor);
+  }
+  const names = [...seen.values()].slice(0, 3);
+  if (!names.length) return "";
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+  const coversAll = productsCount != null && productsCount <= samples.length;
+  return coversAll && seen.size <= 3 ? ` by ${list}` : ` including ${list}`;
+}
+
 export class TemplateProvider implements ContentProvider {
   readonly name = "template";
   constructor(private templates: TemplateSet = DEFAULT_TEMPLATES) {}
@@ -51,7 +71,7 @@ export class TemplateProvider implements ContentProvider {
     const r = req.resource;
     const t = this.templates;
     const facts = extractProductFacts({ title: r.title, vendor: r.vendor, productType: r.productType, tags: r.tags, text: r.text });
-    const brands = (r.sampleProducts || []).length ? "" : "";
+    const brands = brandsText(r.sampleProducts, r.productsCount);
     const values = {
       design: facts.design,
       brand: facts.brand,

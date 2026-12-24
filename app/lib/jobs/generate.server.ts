@@ -98,7 +98,7 @@ export const generateHandler: JobHandler = async (job, ctx) => {
           limits: plan.limits,
           avoid: recentTexts.slice(-5),
         };
-        if (plan.task === "collectionIntro") {
+        if (plan.task === "collectionIntro" || (plan.task === "metaDescription" && r.type === "COLLECTION")) {
           const d = await gql(await ctx.admin(job.shop), `#graphql
             query S($id: ID!) { collection(id: $id) { products(first: 8) { nodes { title vendor } } } }`, { id: r.gid });
           base.resource.sampleProducts = (d.collection?.products?.nodes || []).map((p: any) => `${p.title}${p.vendor ? ` (${p.vendor})` : ""}`);
