@@ -160,6 +160,8 @@ export async function keywordsToWatch(shop: string, limit = 5) {
         position: now,
         change: now !== null && before !== null ? before - now : null,
         clicks: k.ranks.filter((r) => r.date >= day(8)).reduce((a, r) => a + r.clicks, 0),
+        impressions: k.ranks.filter((r) => r.date >= day(8)).reduce((a, r) => a + r.impressions, 0),
+        prevImpressions: k.ranks.filter((r) => r.date < day(8)).reduce((a, r) => a + r.impressions, 0),
       };
     })
     .sort((a, b) => (b.clicks - a.clicks) || (Math.abs(b.change ?? 0) - Math.abs(a.change ?? 0)))

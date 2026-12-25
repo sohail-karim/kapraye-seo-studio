@@ -84,3 +84,22 @@ export async function issueCounts(shop: string) {
   const rows = await db.issue.groupBy({ by: ["code"], where: { shop, status: "OPEN" }, _count: { _all: true } });
   return Object.fromEntries(rows.map((r) => [r.code, r._count._all])) as Record<string, number>;
 }
+
+/** Pages shoppers and Google can reach: not hidden, and active when they have a status. */
+export async function liveResourceIds(shop: string): Promise<number[]> {
+  const rows = await db.resource.findMany({
+    where: { shop, seoHidden: false, OR: [{ status: null }, { status: "ACTIVE" }] },
+    select: { id: true },
+  });
+  return rows.map((r) => r.id);
+}
+
+/** Checked URLs per Google status, for live pages only. Results for hidden or removed pages are never refreshed, so they would skew it. */
+export async function indexCoverage(shop: string, liveIds?: number[]): Promise<{ state: string | null; count: number }[]> {
+  const groups = await db.indexStatus.groupBy({
+    by: ["coverageState"],
+    where: { shop, resourceId: { in: liveIds ?? (await liveResourceIds(shop)) } },
+    _count: { _all: true },
+  });
+  return groups.map((g) => ({ state: g.coverageState, count: g._count._all }));
+}

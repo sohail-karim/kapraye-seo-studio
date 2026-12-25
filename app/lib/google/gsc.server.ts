@@ -173,6 +173,12 @@ export async function searchAnalytics(shop: string, siteUrl: string, o: QueryOpt
   return d.rows || [];
 }
 
+/** Sitemaps submitted for the property, with the number of errors Google found in each. */
+export async function listSitemaps(shop: string, siteUrl: string): Promise<{ path: string; errors: number }[]> {
+  const d = await api<{ sitemap?: { path: string; errors?: string | number }[] }>(shop, `/sites/${encodeURIComponent(siteUrl)}/sitemaps`);
+  return (d.sitemap || []).map((s) => ({ path: s.path, errors: Number(s.errors) || 0 }));
+}
+
 /** The public origin of a property: sc-domain:kapraye.com -> https://kapraye.com */
 export function siteOrigin(siteUrl: string): string {
   if (siteUrl.startsWith("sc-domain:")) return `https://${siteUrl.slice("sc-domain:".length)}`;

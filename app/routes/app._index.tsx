@@ -6,7 +6,8 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { ISSUE_CODES, type IssueCode } from "../lib/seo/checks";
-import { issueCounts } from "../lib/store.server";
+import { getAlerts } from "../lib/report/alerts.server";
+import { indexCoverage, issueCounts } from "../lib/store.server";
 import { enqueue, enqueueScan } from "../lib/jobs/queue.server";
 import { countGeneratable } from "../lib/jobs/generate.server";
 import { breakdown, googleSummary, keywordsToWatch, nextActions, scoreWeekAgo } from "../lib/dashboard.server";
@@ -19,7 +20,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
   const shop = session.shop;
   const live = { shop, OR: [{ status: null }, { status: "ACTIVE" }] };
-  const [shopRow, counts, byTypeRows, pending, approved, broken, lastScan, weekAgo, google, keywords, changes, index] = await Promise.all([
+  const [shopRow, counts, byTypeRows, pending, approved, broken, lastScan, weekAgo, google, keywords, changes, index, alerts] = await Promise.all([
     db.shop.findUnique({ where: { shop } }),
     issueCounts(shop),
     db.resource.groupBy({ by: ["type"], where: live, _count: { _all: true } }),
@@ -36,15 +37,16 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
       take: 5,
       select: { id: true, label: true, field: true, appliedAt: true, gid: true },
     }),
-    db.indexStatus.groupBy({ by: ["coverageState"], where: { shop }, _count: { _all: true } }),
+    indexCoverage(shop),
+    getAlerts(shop),
   ]);
   const byType = Object.fromEntries(byTypeRows.map((r) => [r.type, r._count._all])) as Record<string, number>;
   let indexed = 0, notIndexed = 0, problems = 0;
   for (const g of index) {
-    const s = g.coverageState || "";
-    if (INDEXED.test(s)) indexed += g._count._all;
-    else if (PROBLEM.test(s)) problems += g._count._all;
-    else if (/not indexed|unknown/i.test(s)) notIndexed += g._count._all;
+    const s = g.state || "";
+    if (INDEXED.test(s)) indexed += g.count;
+    else if (PROBLEM.test(s)) problems += g.count;
+    else if (/not indexed|unknown/i.test(s)) notIndexed += g.count;
   }
   return {
     score: shopRow?.healthScore ?? null,
@@ -58,7 +60,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     google,
     keywords,
     changes: changes.map((c) => ({ ...c, appliedAt: c.appliedAt.toISOString() })),
-    index: { indexed, notIndexed, problems, checked: index.reduce((a, g) => a + g._count._all, 0) },
+    index: { indexed, notIndexed, problems, checked: index.reduce((a, g) => a + g.count, 0) },
+    alerts,
   };
 };
 
@@ -229,6 +232,22 @@ export default function Dashboard() {
         </div>
 
         {fetcher.data?.message && <s-banner tone={fetcher.data.ok ? "success" : "warning"}>{fetcher.data.message}</s-banner>}
+
+        {d.alerts.length > 0 && (
+          <Card>
+            <H2>Needs attention</H2>
+            {d.alerts.map((a, i) => (
+              <div key={a.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: i ? "1px solid #ebebeb" : "none" }}>
+                <span role="img" aria-label={a.tone === "critical" ? "Urgent" : "Warning"} style={{ width: 8, height: 8, borderRadius: 4, background: TONE_DOT[a.tone], flex: "none" }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 500 }}>{a.title}</div>
+                  <div style={{ fontSize: 12, color: MUTED, overflowWrap: "anywhere" }}>{a.detail}</div>
+                </div>
+                {a.href !== "/app" && <Link to={a.href} style={linkBtn(false)}>Look</Link>}
+              </div>
+            ))}
+          </Card>
+        )}
 
         {d.score == null && (
           <Card>

@@ -6,6 +6,7 @@ import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { ACTIVE, enqueue } from "../lib/jobs/queue.server";
 import { DAILY_CAP, RECHECK_DAYS, checksInLast24h } from "../lib/jobs/index-check.server";
+import { indexCoverage, liveResourceIds } from "../lib/store.server";
 import { Muted, adminUrl, shortDate } from "../components/ui";
 import { SectionTabs } from "../components/SectionTabs";
 
@@ -39,9 +40,10 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const page = Math.max(1, Number(url.searchParams.get("page") || 1));
 
   const conn = await db.googleConnection.findUnique({ where: { shop }, select: { siteUrl: true } });
-  const where = { shop, ...(state === "__error" ? { error: { not: null } } : state ? { coverageState: state } : {}) };
+  const liveIds = await liveResourceIds(shop); // hidden and removed pages keep old results that no longer count
+  const where = { shop, resourceId: { in: liveIds }, ...(state === "__error" ? { error: { not: null } } : state ? { coverageState: state } : {}) };
   const [groups, eligible, total, rows, used, job, lastCheck] = await Promise.all([
-    db.indexStatus.groupBy({ by: ["coverageState"], where: { shop }, _count: { _all: true } }),
+    indexCoverage(shop, liveIds),
     db.resource.count({ where: { shop, seoHidden: false, OR: [{ status: null }, { status: "ACTIVE" }] } }),
     db.indexStatus.count({ where }),
     db.indexStatus.findMany({ where, orderBy: [{ checkedAt: "desc" }], skip: (page - 1) * PAGE, take: PAGE }),
@@ -54,8 +56,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     select: { id: true, title: true, gid: true },
   });
   const byId = new Map(resources.map((r) => [r.id, r]));
-  const checked = groups.reduce((a, g) => a + g._count._all, 0);
-  const indexed = groups.filter((g) => explain(g.coverageState).tone === "success").reduce((a, g) => a + g._count._all, 0);
+  const checked = groups.reduce((a, g) => a + g.count, 0);
+  const indexed = groups.filter((g) => explain(g.state).tone === "success").reduce((a, g) => a + g.count, 0);
 
   return {
     connected: !!conn?.siteUrl,
@@ -73,7 +75,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     running: job,
     lastCheck: lastCheck?.checkedAt.toISOString() ?? null,
     groups: groups
-      .map((g) => ({ state: g.coverageState ?? "(no state)", raw: g.coverageState, count: g._count._all, tone: explain(g.coverageState).tone }))
+      .map((g) => ({ state: g.state ?? "(no state)", raw: g.state, count: g.count, tone: explain(g.state).tone }))
       .sort((a, b) => b.count - a.count),
     rows: rows.map((r) => ({
       id: r.id,
@@ -142,7 +144,7 @@ export default function IndexStatus() {
         <s-stack gap="base">
           <s-paragraph>
             Asks Google, URL by URL, whether each live product, collection and page is in its index and, if not, why. Google allows
-            about 2,000 checks a day, so a full store takes a few days; URLs are rechecked every {d.recheckDays} days.
+            about 2,000 checks a day, so a full store takes a few days; URLs are rechecked every {d.recheckDays} days, automatically. Hidden pages are left out.
           </s-paragraph>
           <s-grid gridTemplateColumns="repeat(4, 1fr)" gap="base">
             <Tile label="Checked" value={`${d.checked.toLocaleString("en-GB")} / ${d.eligible.toLocaleString("en-GB")}`} />
